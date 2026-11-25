@@ -84,7 +84,7 @@ export default function Home() {
               />
             </div>
             <div className="p-8 border-t-4 border-cenaculo-blue flex-1 flex flex-col justify-center bg-white">
-              <h3 className="text-2xl font-extrabold text-gray-900 mb-3 group-hover:text-cenaculo-blue transition-colors">Cenáculo Tradicional</h3>
+              <h3 className="text-2xl font-extrabold text-gray-900 mb-3 group-hover:text-cenaculo-blue transition-colors">Cenáculo</h3>
               <p className="text-gray-600 text-sm leading-relaxed">
                 O retiro tradicional focado na vivência comunitária, trazendo resgate de valores, cura interior e um encontro íntimo com Deus através da intercessão de Maria.
               </p>

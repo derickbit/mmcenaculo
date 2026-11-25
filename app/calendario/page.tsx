@@ -2,14 +2,21 @@ import prisma from "@/lib/prisma";
 import Link from "next/link";
 import Image from "next/image";
 import { getStatusReal } from "@/lib/eventos";
+import { contarInscritos } from "@/lib/contador";
+import ContadorInscricoes from "../ContadorInscricoes";
 
 export const revalidate = 0;
 
 export default async function CalendarioPage() {
   const eventos = await prisma.evento.findMany({
     orderBy: { dataInicio: 'desc' },
-    include: { fotos: true } 
+    include: { fotos: true }
   });
+
+  // O contador só aparece enquanto as inscrições estão abertas ou o evento está fechado: nos concluídos a
+  // contagem não vale, porque os dados de inscrição são apagados 1 ano depois do evento (LGPD).
+  const comContador = eventos.filter((ev) => ["ABERTO", "FECHADO"].includes(getStatusReal(ev)));
+  const inscritosPorEvento = await contarInscritos(comContador);
 
   return (
     <main className="flex-1 w-full bg-gray-50 flex flex-col pb-20">
@@ -59,6 +66,12 @@ export default async function CalendarioPage() {
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                       {dataFormatada} {evento.duracaoDias > 1 ? `(São ${evento.duracaoDias} dias)` : ''}
                     </div>
+
+                    {(statusReal === 'ABERTO' || statusReal === 'FECHADO') && (
+                      <div className="mb-5">
+                        <ContadorInscricoes total={inscritosPorEvento[evento.id] ?? 0} meta={evento.metaInscritos} publico />
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap justify-between items-center pt-4 border-t border-gray-100 gap-4">
                       

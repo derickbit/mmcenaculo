@@ -5,6 +5,8 @@ import StatusDropdown from "./StatusDropdown"
 import BotaoDeletar from "../BotaoDeletar";
 import FormNovoEvento from "./FormNovoEvento"; // 🔴 IMPORTAMOS O NOVO FORMULÁRIO
 import { exigirSessao, exigirSessaoPagina } from "@/lib/auth";
+import { contarInscritos, lerMeta, META_PADRAO, META_MAXIMA } from "@/lib/contador";
+import ContadorInscricoes from "../../ContadorInscricoes";
 
 export const revalidate = 0;
 
@@ -15,6 +17,7 @@ export default async function EventosPage() {
   const eventos = await prisma.evento.findMany({
     orderBy: { criadoEm: 'desc' }
   });
+  const inscritosPorEvento = await contarInscritos(eventos);
 
 async function criarEvento(formData: FormData) {
     "use server";
@@ -35,15 +38,17 @@ async function criarEvento(formData: FormData) {
 
     const duracaoDias = parseInt(formData.get("duracaoDias") as string) || 1;
     const imagemCapa = formData.get("imagemCapa") as string || null;
+    const metaInscritos = lerMeta(formData.get("metaInscritos")) ?? META_PADRAO;
 
     await prisma.evento.create({
-      data: { 
-        nome, 
-        tipo, 
-        dataInicio, 
-        dataAbertura, 
-        duracaoDias, 
+      data: {
+        nome,
+        tipo,
+        dataInicio,
+        dataAbertura,
+        duracaoDias,
         imagemCapa,
+        metaInscritos,
         status: "AUTOMATICO"
       }
     });
@@ -60,6 +65,19 @@ async function criarEvento(formData: FormData) {
     await prisma.evento.update({ where: { id }, data: { status: novoStatus } });
     revalidatePath("/painelmmc/eventos");
     revalidatePath("/calendario");
+  }
+
+  async function atualizarMeta(formData: FormData) {
+    "use server";
+    await exigirSessao();
+    const id = formData.get("id") as string;
+    const metaInscritos = lerMeta(formData.get("metaInscritos"));
+    if (!id || metaInscritos === null) return; // valor inválido: ignora, a tela volta como estava
+    await prisma.evento.updateMany({ where: { id }, data: { metaInscritos } });
+    revalidatePath("/painelmmc/eventos");
+    revalidatePath("/painelmmc");
+    revalidatePath("/calendario");
+    revalidatePath("/inscricao");
   }
 
   async function excluirEvento(formData: FormData) {
@@ -87,6 +105,7 @@ async function criarEvento(formData: FormData) {
           <thead className="bg-gray-50 hidden md:table-header-group">
             <tr>
               <th className="p-4 font-semibold text-sm text-gray-600">Evento</th>
+              <th className="p-4 font-semibold text-sm text-gray-600">Inscritos / Meta</th>
               <th className="p-4 font-semibold text-sm text-gray-600">Automação (Início / Fim)</th>
               <th className="p-4 font-semibold text-sm text-gray-600">Status Controle</th>
             </tr>
@@ -108,6 +127,28 @@ async function criarEvento(formData: FormData) {
                   </div>
                 </td>
                 
+                <td className="block md:table-cell px-4 py-3 md:p-4 align-top md:w-64">
+                  <ContadorInscricoes total={inscritosPorEvento[evento.id] ?? 0} meta={evento.metaInscritos} />
+                  <form action={atualizarMeta} className="mt-3 flex items-center gap-2">
+                    <input type="hidden" name="id" value={evento.id} />
+                    <label htmlFor={`meta-${evento.id}`} className="text-xs font-bold text-gray-600">Meta</label>
+                    <input
+                      id={`meta-${evento.id}`}
+                      type="number"
+                      name="metaInscritos"
+                      defaultValue={evento.metaInscritos}
+                      min={1}
+                      max={META_MAXIMA}
+                      step={1}
+                      required
+                      className="w-20 p-1.5 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold outline-none"
+                    />
+                    <button type="submit" className="text-xs font-bold bg-gray-100 text-gray-700 border border-gray-300 px-3 py-1.5 rounded hover:bg-gray-200 transition">
+                      Salvar
+                    </button>
+                  </form>
+                </td>
+
                 <td className="block md:table-cell px-4 py-3 md:p-4 text-sm text-gray-600 align-top">
                   {evento.dataAbertura ? (
                     <div className="space-y-1">
@@ -134,7 +175,7 @@ async function criarEvento(formData: FormData) {
               </tr>
             ))}
             {eventos.length === 0 && (
-              <tr><td colSpan={3} className="p-8 text-center text-gray-500">Nenhum evento cadastrado.</td></tr>
+              <tr><td colSpan={4}className="p-8 text-center text-gray-500">Nenhum evento cadastrado.</td></tr>
             )}
           </tbody>
         </table>

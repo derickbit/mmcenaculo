@@ -19,6 +19,7 @@ model Evento {
   imagemCapa   String?     // URL da imagem no Cloudinary
   dataAbertura DateTime?   // Quando o sistema deve abrir as vagas sozinho
   duracaoDias  Int         @default(1) // 1, 2 ou 3 dias
+  metaInscritos Int        @default(50) // meta de inscritos do curso (contador "X/50"); só sinaliza, não fecha as inscrições
 
   inscricoes   Inscricao[]  
   inscricoesKids InscricaoKids[]

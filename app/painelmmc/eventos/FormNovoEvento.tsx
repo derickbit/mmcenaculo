@@ -49,8 +49,13 @@ export default function FormNovoEvento({ criarEventoAction }: { criarEventoActio
           <input type="date" name="dataInicio" required className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none" />
         </div>
 
+        <div>
+          <label className="block text-xs font-bold text-gray-600 mb-1">Meta de Inscritos</label>
+          <input type="number" name="metaInscritos" defaultValue={50} min={1} max={9999} step={1} required className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none" />
+        </div>
+
         {/* UPLOAD DA CAPA COM CLOUDINARY */}
-        <div className="md:col-span-2">
+        <div>
           <label className="block text-xs font-bold text-gray-600 mb-1">Imagem de Capa (Opcional)</label>
           <CldUploadWidget
             uploadPreset="cenaculo_preset"

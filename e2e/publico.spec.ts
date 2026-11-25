@@ -57,7 +57,8 @@ test("o link da política de privacidade abre a página de privacidade", async (
   await page.goto(`/inscricao?e=${cenario.adultoId}`);
   const [aba] = await Promise.all([
     context.waitForEvent("page"),
-    page.getByRole("link", { name: "Política de Privacidade" }).click(),
+    // Só o link do formulário (área principal): o rodapé também tem um, e abre na mesma aba.
+    page.getByRole("main").getByRole("link", { name: "Política de Privacidade" }).click(),
   ]);
   await expect(aba.getByRole("heading", { name: "Privacidade e proteção de dados" })).toBeVisible();
   await expect(aba.getByText("mmcenaculopel@gmail.com").first()).toBeVisible();

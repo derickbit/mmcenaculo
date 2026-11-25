@@ -4,6 +4,8 @@ import FormularioKids from "./FormularioKids";
 import ListaEspera from "./ListaEspera";
 import Link from "next/link";
 import { getStatusReal } from "@/lib/eventos";
+import { contarInscritos } from "@/lib/contador";
+import ContadorInscricoes from "../ContadorInscricoes";
 
 export const revalidate = 0;
 
@@ -18,6 +20,8 @@ export default async function InscricaoPage({ searchParams }: { searchParams: Pr
 
   // 2. Filtra dinamicamente apenas os que estão realmente ABERTOS agora (Manual ou Automático)
   const eventosAbertos = todosEventos.filter(ev => getStatusReal(ev) === "ABERTO");
+
+  const inscritosPorEvento = await contarInscritos(eventosAbertos);
 
   // 3. TRAVA DE SEGURANÇA: Se a pessoa tentou forçar a URL de um evento que não está aberto
   if (eventoEscolhidoId) {
@@ -71,6 +75,13 @@ export default async function InscricaoPage({ searchParams }: { searchParams: Pr
             </Link>
           </div>
         )}
+        <div className={`mx-auto mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-200 ${eventoParaFormulario.tipo === "KIDS" ? "max-w-3xl" : "max-w-5xl"}`}>
+          <ContadorInscricoes
+            total={inscritosPorEvento[eventoParaFormulario.id] ?? 0}
+            meta={eventoParaFormulario.metaInscritos}
+            publico
+          />
+        </div>
         {eventoParaFormulario.tipo === "KIDS" ? (
           <FormularioKids
             eventoId={eventoParaFormulario.id}
@@ -111,6 +122,9 @@ export default async function InscricaoPage({ searchParams }: { searchParams: Pr
             <p className="text-gray-500 mb-8 font-medium">
               Data de Início: {new Date(evento.dataInicio).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
             </p>
+            <div className="w-full mb-6 text-left">
+              <ContadorInscricoes total={inscritosPorEvento[evento.id] ?? 0} meta={evento.metaInscritos} publico />
+            </div>
             <div className="mt-auto bg-cenaculo-gold text-cenaculo-blue font-bold px-8 py-3 rounded-full flex items-center gap-2">
               Fazer Inscrição
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>

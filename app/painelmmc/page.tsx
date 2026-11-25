@@ -4,6 +4,7 @@ import BotaoExportar from "./BotaoExportar";
 import TabelaInscritos from "./TabelaInscritos"; // IMPORTAÇÃO NOVA
 import { revalidatePath } from "next/cache";
 import { exigirSessao, exigirSessaoPagina } from "@/lib/auth";
+import ContadorInscricoes from "../ContadorInscricoes";
 
 export const revalidate = 0;
 
@@ -19,6 +20,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   });
 
   const eventoSelecionadoId = resolvedParams.eventoId || "";
+  const eventoSelecionado = eventos.find((e) => e.id === eventoSelecionadoId);
   const whereClause = eventoSelecionadoId ? { eventoId: eventoSelecionadoId } : {};
 
   const inscricoes = await prisma.inscricao.findMany({
@@ -61,6 +63,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
         <BotaoExportar href={`/api/painelmmc/exportar/inscritos${eventoSelecionadoId ? `?eventoId=${encodeURIComponent(eventoSelecionadoId)}` : ""}`} />
       </div>
+
+      {eventoSelecionado && (
+        <div className="mb-6 bg-white px-6 py-4 rounded-xl shadow-sm border border-gray-200 max-w-xl">
+          <ContadorInscricoes total={inscricoes.length} meta={eventoSelecionado.metaInscritos} />
+        </div>
+      )}
 
       {/* CHAMA A NOSSA NOVA TABELA INTELIGENTE E PASSA OS DADOS DO PRISMA */}
       <TabelaInscritos 
