@@ -183,6 +183,7 @@ model Convite {
   id          String    @id @default(uuid())
   codigoHash  String    @unique // sha256 do código
   nomeUsuario String    // usuário reservado pelo admin
+  papel       String    @default("COORDENACAO") // cargo da conta nova (COORDENACAO ou SECRETARIA); ignorado nos links de redefinição
   criadoEm    DateTime  @default(now())
   expiraEm    DateTime
   usadoEm     DateTime?

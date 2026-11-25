@@ -34,7 +34,7 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 | # | Passo | Banco | Estado |
 |---|---|---|---|
 | 1 | **Contador de inscrições X/50** + editor de meta no painel | `Evento.metaInscritos` | 🟨 feito e testado (335 testes passam; páginas públicas conferidas); falta conferir o painel logado no navegador |
-| 2 | **Papel SECRETARIA** (permissões por papel) | não | ⬜ |
+| 2 | **Papel SECRETARIA** (permissões por papel) | `Convite.papel` | ✅ feito e testado (362 testes + 24 e2e) |
 | 3 | **Editar fichas** (adulto e Kids) no painel | não | ⬜ |
 | 4 | **Grupos pós-cenáculo** com coordenadores por ano; `Membro.grupo` vira relação (migrar valores atuais) | sim | ⬜ |
 | 5 | **Membros detalhados**: telefone, e-mail, cidade, nascimento (aniversário), instagram, nº do Cenáculo feito como número; editar na tela de frequência | sim | ⬜ |
@@ -44,6 +44,5 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 porque as fichas só podem ser editadas por SECRETARIA e ADMIN.
 
 ## Pontos para decidir quando chegar a hora
-- Passo 2: o que exatamente a COORDENACAO continua vendo e fazendo (hoje vê tudo).
 - Passo 5: como migrar o texto livre de `cenaculoFeito` ("83º Cenáculo") para número.
 - Passo 6: tela de montagem (escolher pessoa de uma lista com busca) e se o quadrante é salvo como rascunho até ser "fechado" para o evento.

@@ -142,6 +142,39 @@ describe.skipIf(!urlTeste)("sessão conferida no banco (banco de testes)", () =>
       await expect(auth.exigirAdmin()).rejects.toThrow("Não autorizado");
     });
 
+    it("exigirSecretaria e exigirSecretariaPagina deixam passar ADMIN e SECRETARIA e barram a COORDENACAO", async () => {
+      for (const papel of ["ADMIN", "SECRETARIA"]) {
+        await entrarComo((await novaConta({ papel })).id);
+        expect((await auth.exigirSecretaria()).papel).toBe(papel);
+        expect((await auth.exigirSecretariaPagina()).papel).toBe(papel);
+      }
+
+      await entrarComo((await novaConta({ papel: "COORDENACAO" })).id);
+      await expect(auth.exigirSecretaria()).rejects.toThrow("Não autorizado");
+      await expect(auth.exigirSecretariaPagina()).rejects.toThrow("REDIRECT:/painelmmc");
+    });
+
+    it("sem login, as exigências de secretaria barram (ação) e levam ao login (página)", async () => {
+      navegador.cookie = undefined;
+      await expect(auth.exigirSecretaria()).rejects.toThrow("Não autorizado");
+      await expect(auth.exigirSecretariaPagina()).rejects.toThrow("REDIRECT:/painelmmc/login");
+    });
+
+    it("a secretaria NÃO passa pelas exigências de ADMIN (gestão de contas)", async () => {
+      await entrarComo((await novaConta({ papel: "SECRETARIA" })).id);
+      await expect(auth.exigirAdmin()).rejects.toThrow("Não autorizado");
+      await expect(auth.exigirAdminPagina()).rejects.toThrow("REDIRECT:/painelmmc");
+    });
+
+    it("trocar o cargo vale na hora, com a mesma sessão aberta", async () => {
+      const conta = await novaConta({ papel: "COORDENACAO" });
+      await entrarComo(conta.id);
+      await expect(auth.exigirSecretaria()).rejects.toThrow("Não autorizado");
+
+      await prisma.usuario.update({ where: { id: conta.id }, data: { papel: "SECRETARIA" } });
+      expect((await auth.exigirSecretaria()).papel).toBe("SECRETARIA");
+    });
+
     it("exigirAdminPagina leva a coordenação de volta ao painel e quem não entrou ao login", async () => {
       const coordenacao = await novaConta({ papel: "COORDENACAO" });
       await entrarComo(coordenacao.id);

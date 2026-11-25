@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { Prisma, type Convite } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { ehPapelDeConta, type PapelDeConta } from "@/lib/papeis";
 import {
   DURACAO_CONVITE_MS,
   estadoDoConvite,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/convite-regras";
 
 // Convites para criar contas do painel. O admin escolhe o usuário; quem aceita só define a senha.
-// Um convite sempre cria uma conta COORDENACAO (o único ADMIN nasce pelo script do primeiro admin).
+// Um convite cria uma conta COORDENACAO ou SECRETARIA, à escolha do admin (o único ADMIN nasce pelo script do primeiro admin).
 
 const CUSTO_DA_SENHA = 10;
 
@@ -20,12 +21,20 @@ const CUSTO_DA_SENHA = 10;
 
 export type ResultadoCriacao =
   | { ok: true; codigo: string; convite: Convite }
-  | { ok: false; motivo: "NOME_INVALIDO" | "NOME_EM_USO" | "CONVITE_PENDENTE"; mensagem: string };
+  | { ok: false; motivo: "NOME_INVALIDO" | "NOME_EM_USO" | "CONVITE_PENDENTE" | "PAPEL_INVALIDO"; mensagem: string };
 
 // O código só existe aqui, no retorno: no banco fica o hash. Quem chama mostra o link uma única vez.
-export async function criarConvite(dados: { nomeUsuario: string; criadoPorId: string; agora?: Date }): Promise<ResultadoCriacao> {
+export async function criarConvite(dados: {
+  nomeUsuario: string;
+  criadoPorId: string;
+  papel?: PapelDeConta;
+  agora?: Date;
+}): Promise<ResultadoCriacao> {
   const agora = dados.agora ?? new Date();
   const nome = dados.nomeUsuario.trim();
+  const papel = dados.papel ?? "COORDENACAO";
+  // Nunca cria ADMIN por convite, nem aceita um cargo inventado.
+  if (!ehPapelDeConta(papel)) return { ok: false, motivo: "PAPEL_INVALIDO", mensagem: "Escolha um cargo válido." };
 
   const problema = validarNomeUsuario(nome);
   if (problema) return { ok: false, motivo: "NOME_INVALIDO", mensagem: problema };
@@ -47,6 +56,7 @@ export async function criarConvite(dados: { nomeUsuario: string; criadoPorId: st
     data: {
       codigoHash: hashDoCodigo(codigo),
       nomeUsuario: nome,
+      papel,
       expiraEm: new Date(agora.getTime() + DURACAO_CONVITE_MS),
       criadoPorId: dados.criadoPorId,
     },
@@ -148,7 +158,8 @@ export async function aceitarConvite(codigo: string, senha: string, agora: Date 
       if (existente) throw new NomeEmUso(); // desfaz a transação: o convite continua livre
 
       const usuario = await tx.usuario.create({
-        data: { nome: convite.nomeUsuario, senha: senhaCriptografada, papel: "COORDENACAO", ativo: true },
+        // Só COORDENACAO ou SECRETARIA: se o convite trouxer outro valor (nunca deveria), vira o cargo de menos poder.
+        data: { nome: convite.nomeUsuario, senha: senhaCriptografada, papel: ehPapelDeConta(convite.papel) ? convite.papel : "COORDENACAO", ativo: true },
         select: { id: true, nome: true },
       });
       await tx.convite.update({ where: { id: convite.id }, data: { usadoPorId: usuario.id } });

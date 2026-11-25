@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Convite" ADD COLUMN     "papel" TEXT NOT NULL DEFAULT 'COORDENACAO';

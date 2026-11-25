@@ -14,6 +14,7 @@ vi.mock("./actions", () => ({
   renomear: vi.fn(),
   desativar: vi.fn(),
   reativar: vi.fn(),
+  alterarPapel: vi.fn(),
 }));
 
 afterEach(() => {
@@ -29,7 +30,7 @@ const usuarios: LinhaUsuario[] = [
   { id: "u-davi", nome: "davi", papel: "COORDENACAO", ativo: false, criadoEm: data("2026-10-02T12:00:00Z") },
 ];
 const convite = (extra: Partial<LinhaConvite>): LinhaConvite => ({
-  id: "c1", usuario: "mateus", tipo: "NOVA_CONTA", estado: "VALIDO", criadoEm: data("2026-10-20T12:00:00Z"),
+  id: "c1", usuario: "mateus", tipo: "NOVA_CONTA", papel: "COORDENACAO", estado: "VALIDO", criadoEm: data("2026-10-20T12:00:00Z"),
   expiraEm: data("2026-10-22T12:00:00Z"), usadoEm: null, revogadoEm: null, criadoPor: "derick", usadoPor: null, ...extra,
 });
 
@@ -58,6 +59,41 @@ describe("contas", () => {
   });
 });
 
+describe("cargos", () => {
+  it("o cargo aparece por extenso na lista de contas", () => {
+    abrir();
+    expect(within(linhaDe("derick")).getByText("Administrador")).toBeTruthy();
+    expect(within(linhaDe("ana")).getByText("Coordenação", { selector: "td" })).toBeTruthy();
+  });
+
+  it("conta de secretaria tem os mesmos botões de gestão e o cargo selecionado", () => {
+    render(<GerenciadorUsuarios usuarios={[{ id: "u-sec", nome: "carla", papel: "SECRETARIA", ativo: true, criadoEm: data("2026-10-03T12:00:00Z") }]} convites={[]} />);
+    const carla = within(linhaDe("carla"));
+    expect(carla.getByText("Secretaria", { selector: "td" })).toBeTruthy();
+    for (const botao of ["Renomear", "Redefinir senha", "Desativar"]) expect(carla.getByRole("button", { name: botao })).toBeTruthy();
+    expect((carla.getByLabelText("Cargo de carla") as HTMLSelectElement).value).toBe("SECRETARIA");
+  });
+
+  it("a conta de administrador não tem seletor de cargo", () => {
+    abrir();
+    expect(within(linhaDe("derick")).queryByLabelText("Cargo de derick")).toBeNull();
+  });
+
+  it("trocar o cargo chama a ação com a conta e o cargo certos", async () => {
+    vi.mocked(acoes.alterarPapel).mockResolvedValue(sucesso);
+    abrir();
+    fireEvent.change(within(linhaDe("ana")).getByLabelText("Cargo de ana"), { target: { value: "SECRETARIA" } });
+    await waitFor(() => expect(acoes.alterarPapel).toHaveBeenCalledWith("u-ana", "SECRETARIA"));
+  });
+
+  it("se o servidor recusar a troca, o motivo aparece na linha", async () => {
+    vi.mocked(acoes.alterarPapel).mockResolvedValue({ ok: false, motivo: "NAO_PERMITIDO", mensagem: "A conta de administrador não é alterada por aqui." });
+    abrir();
+    fireEvent.change(within(linhaDe("ana")).getByLabelText("Cargo de ana"), { target: { value: "SECRETARIA" } });
+    expect(await screen.findByText("A conta de administrador não é alterada por aqui.")).toBeTruthy();
+  });
+});
+
 describe("convidar", () => {
   const gerar = async (nome: string) => {
     fireEvent.change(screen.getByPlaceholderText("ex.: mateus"), { target: { value: nome } });
@@ -72,11 +108,21 @@ describe("convidar", () => {
     expect(await screen.findByText("Convite para mateus")).toBeTruthy();
     expect((screen.getByLabelText("Link") as HTMLInputElement).value).toBe(`${window.location.origin}/convite/CODIGO-DO-LINK`);
     expect(screen.getByText(/aparece só agora/)).toBeTruthy();
-    expect(acoes.gerarConvite).toHaveBeenCalledWith("mateus");
+    expect(acoes.gerarConvite).toHaveBeenCalledWith("mateus", "COORDENACAO"); // cargo padrão
     expect((screen.getByPlaceholderText("ex.: mateus") as HTMLInputElement).value).toBe(""); // campo limpo
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByLabelText("Link")).toBeNull(); // fechou: o link some
+  });
+
+  it("o cargo escolhido no convite é enviado junto, e só há Coordenação e Secretaria para escolher", async () => {
+    vi.mocked(acoes.gerarConvite).mockResolvedValue({ ok: true, codigo: "X", usuario: "carla", expiraEm: "2026-10-24T15:00:00.000Z", tipo: "NOVA_CONTA" });
+    abrir();
+    const seletor = screen.getByLabelText("Cargo") as HTMLSelectElement;
+    expect(Array.from(seletor.options).map((o) => o.value)).toEqual(["COORDENACAO", "SECRETARIA"]); // sem ADMIN
+    fireEvent.change(seletor, { target: { value: "SECRETARIA" } });
+    await gerar("carla");
+    await waitFor(() => expect(acoes.gerarConvite).toHaveBeenCalledWith("carla", "SECRETARIA"));
   });
 
   it("copiar manda o link para a área de transferência", async () => {
@@ -202,9 +248,15 @@ describe("convites", () => {
     expect(screen.getByText("Revogado")).toBeTruthy();
     expect(screen.getByText("Vencido")).toBeTruthy();
     expect(screen.getByText("Redefinição de senha")).toBeTruthy();
+    expect(screen.getAllByText("Nova conta (Coordenação)").length).toBeGreaterThan(0);
     expect(screen.getByText(/por joana/)).toBeTruthy();
 
     expect(screen.getAllByRole("button", { name: "Revogar" })).toHaveLength(1); // só o pendente
+  });
+
+  it("o convite de secretaria mostra o cargo na lista", () => {
+    abrir([convite({ id: "c-sec", usuario: "carla", papel: "SECRETARIA" })]);
+    expect(screen.getByText("Nova conta (Secretaria)")).toBeTruthy();
   });
 
   it("revogar chama a ação com o convite certo", async () => {

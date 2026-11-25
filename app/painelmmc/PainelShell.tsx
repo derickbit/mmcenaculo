@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
+import { rotuloDoPapel } from "@/lib/papeis";
 
 // Menu lateral do painel. Quem está logado vem do layout (que lê a sessão no servidor): o item "Usuários" só aparece para o ADMIN.
 // No celular o menu vira uma lista suspensa (botão de 3 riscos na barra de cima); no computador fica fixo na lateral.
@@ -83,7 +84,7 @@ export default function PainelShell({
           <div className="p-4 border-t border-[#1a1d7a]">
             {nomeUsuario && (
               <p className="px-3 pb-2 text-xs text-blue-200 truncate">
-                {nomeUsuario} · {papel === "ADMIN" ? "Administrador" : "Coordenação"}
+                {nomeUsuario} · {rotuloDoPapel(papel)}
               </p>
             )}
             <Link href="/" className="block p-3 text-blue-200 hover:bg-[#1a1d7a] rounded-lg transition-colors text-sm">

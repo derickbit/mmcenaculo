@@ -2,12 +2,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { COOKIE_SESSAO, verificarToken } from "@/lib/session";
+import { podeEditarFichas } from "@/lib/papeis";
 
 // A sessão de quem está logado, já conferida no banco.
 export type SessaoValida = {
   sub: string; // identificador da conta
   nome: string;
-  papel: string; // ADMIN ou COORDENACAO
+  papel: string; // ADMIN, SECRETARIA ou COORDENACAO (ver lib/papeis.ts)
 };
 
 // Lê a sessão do cookie, validando a assinatura e a expiração, e confere no banco que a conta ainda vale:
@@ -43,6 +44,13 @@ export async function exigirAdminPagina(): Promise<SessaoValida> {
   return sessao;
 }
 
+// Páginas de edição das fichas e dos quadrantes: só ADMIN e SECRETARIA. A coordenação volta para o painel.
+export async function exigirSecretariaPagina(): Promise<SessaoValida> {
+  const sessao = await exigirSessaoPagina();
+  if (!podeEditarFichas(sessao.papel)) redirect("/painelmmc");
+  return sessao;
+}
+
 // Use no início de toda Server Action do painel admin.
 // Barra quem não está logado (e conta desativada ou sessão derrubada: ver lerSessao).
 export async function exigirSessao(): Promise<SessaoValida> {
@@ -57,5 +65,12 @@ export async function exigirSessao(): Promise<SessaoValida> {
 export async function exigirAdmin(): Promise<SessaoValida> {
   const sessao = await exigirSessao();
   if (sessao.papel !== "ADMIN") throw new Error("Não autorizado");
+  return sessao;
+}
+
+// Ações de editar fichas e montar quadrantes: só ADMIN e SECRETARIA.
+export async function exigirSecretaria(): Promise<SessaoValida> {
+  const sessao = await exigirSessao();
+  if (!podeEditarFichas(sessao.papel)) throw new Error("Não autorizado");
   return sessao;
 }

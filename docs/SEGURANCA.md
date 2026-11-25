@@ -87,7 +87,7 @@ públicos, sempre faça uma inscrição de verdade e confira que ela apareceu no
   Um teste (`app/painelmmc/protecao.test.ts`) falha se alguma página ou rota do painel esquecer essa conferência.
 - **Senhas:** bcrypt, mínimo de 10 caracteres (máximo de 72 bytes, que é o que o bcrypt usa). Não existe senha provisória.
 - **Contas por convite:** o administrador cria um link de uso único, válido por 48 horas, com o usuário já escolhido; o código do link não é
-  guardado (só o hash). Convite só cria conta de coordenação. O único administrador nasce pelo script `npm run admin:criar`.
+  guardado (só o hash). O convite cria conta de **coordenação** ou de **secretaria**, à escolha do administrador (nunca de administrador); o cargo pode ser trocado depois, na tela de usuários, e vale na hora porque é lido do banco a cada acesso. A secretaria edita fichas e monta quadrantes (`exigirSecretaria` / `exigirSecretariaPagina`), mas não gere contas. O único administrador nasce pelo script `npm run admin:criar`.
 - **Painel escondido:** quem não está logado vê "não encontrado" em qualquer endereço de `/painelmmc` (só `/painelmmc/login` aparece). O painel não é
   indexado por buscadores (cabeçalho `X-Robots-Tag`; de propósito **não** há `robots.txt`, que serviria de mapa para quem procura o painel).
 - **Quem já está logado** e abre `/painelmmc/login` vai direto para o painel.

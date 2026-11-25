@@ -37,6 +37,13 @@ describe("menu do painel", () => {
     }
   });
 
+  it("a secretaria vê o menu da coordenação, sem o item Usuários, e o cargo aparece por extenso", () => {
+    abrir("SECRETARIA", "carla");
+    expect(screen.queryByRole("link", { name: "Usuários" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Inscrições" })).toBeTruthy();
+    expect(screen.getByText("carla · Secretaria")).toBeTruthy();
+  });
+
   it("mostra quem está logado e o cargo", () => {
     abrir("ADMIN", "derick");
     expect(screen.getByText("derick · Administrador")).toBeTruthy();

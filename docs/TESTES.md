@@ -224,6 +224,8 @@ O admin gera um **link de uso único** para uma pessoa criar a conta dela: ele e
   usuário (que volta a ser possível depois de revogar ou de vencer).
 - **Aceitar:** cria a conta **COORDENACAO**, ativa, com a senha em hash, e marca o convite como usado. O mesmo link não funciona duas
   vezes; convite vencido, revogado ou com código errado não cria nada.
+- **Cargo no convite:** sem dizer o cargo, vale COORDENACAO; com **SECRETARIA**, a conta nasce secretaria. **ADMIN** (ou um cargo
+  inventado) é recusado, e se o convite aparecesse adulterado no banco com ADMIN, a conta nasceria com o cargo de menos poder.
 - **Senha fraca** é recusada e o convite continua livre para tentar de novo. Se o usuário foi ocupado no meio do caminho, a conta não é
   criada e o convite **não é gasto** (a transação é desfeita).
 - **Vários cliques ao mesmo tempo** no mesmo link criam, no máximo, uma conta.
@@ -283,7 +285,12 @@ O cookie de login (a "sessão") guarda o **identificador da conta**, o momento e
   não herda a sessão dele.
 - `exigirSessao` barra quem não entrou e conta desativada.
 - **Só o ADMIN:** `exigirAdmin` (ações) barra a coordenação; `exigirAdminPagina` leva a coordenação de volta ao painel e quem não entrou
-  ao login.
+  ao login. A **secretaria também não passa** por essas exigências (não gere contas).
+- **Secretaria:** `exigirSecretaria` e `exigirSecretariaPagina` deixam passar ADMIN e SECRETARIA e barram a COORDENACAO (ação lança
+  "Não autorizado"; página volta ao painel; sem login vai ao login). Trocar o cargo de uma conta vale **na hora**, com a mesma sessão aberta.
+- **Cargos** (`lib/papeis.test.ts`, sem banco): só ADMIN e SECRETARIA editam fichas; só COORDENACAO e SECRETARIA podem ser dadas a uma conta.
+  Em `lib/usuarios.test.ts`: trocar coordenação ↔ secretaria mantém a senha e a sessão; nunca promove a ADMIN; não rebaixa o administrador.
+  Em `actions.test.ts`: sem login ou como coordenação, nem convidar com cargo nem trocar cargo funcionam.
 
 ### 16. Painel escondido: `proxy.test.ts` (5 testes, sem banco)
 

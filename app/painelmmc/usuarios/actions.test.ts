@@ -74,6 +74,8 @@ describe.skipIf(!urlTeste)("ações da tela de usuários (banco de testes)", () 
         else await comoCoordenacao();
 
         await expect(acoes.gerarConvite(nome())).rejects.toThrow("Não autorizado");
+        await expect(acoes.gerarConvite(nome(), "SECRETARIA")).rejects.toThrow("Não autorizado");
+        await expect(acoes.alterarPapel(alvo.id, "SECRETARIA")).rejects.toThrow("Não autorizado");
         await expect(acoes.redefinirSenha(alvo.id)).rejects.toThrow("Não autorizado");
         await expect(acoes.revogar(pendente.convite.id)).rejects.toThrow("Não autorizado");
         await expect(acoes.renomear(alvo.id, nome())).rejects.toThrow("Não autorizado");
@@ -84,6 +86,7 @@ describe.skipIf(!urlTeste)("ações da tela de usuários (banco de testes)", () 
       const depois = await prisma.usuario.findUniqueOrThrow({ where: { id: alvo.id } });
       expect(depois.nome).toBe(alvo.nome);
       expect(depois.ativo).toBe(true);
+      expect(depois.papel).toBe("COORDENACAO"); // ninguém se promoveu a secretaria
       expect(await bcrypt.compare(SENHA, depois.senha)).toBe(true); // a senha continua a mesma
       expect(await prisma.convite.count({ where: { criadoPorId: adminId } })).toBe(convitesAntes); // nenhum convite novo
       expect((await convites.consultarConvite(pendente.codigo)).estado).toBe("VALIDO"); // e o pendente não foi revogado
@@ -103,6 +106,32 @@ describe.skipIf(!urlTeste)("ações da tela de usuários (banco de testes)", () 
       expect(r.codigo.length).toBeGreaterThanOrEqual(43);
       expect(new Date(r.expiraEm).getTime() - Date.now()).toBeGreaterThan(47 * 3600 * 1000);
       expect((await convites.consultarConvite(r.codigo)).convite?.criadoPorId).toBe(adminId);
+    });
+
+    it("gerarConvite com SECRETARIA guarda o cargo no convite; sem cargo, é coordenação", async () => {
+      comoAdmin();
+      const sec = await acoes.gerarConvite(nome(), "SECRETARIA");
+      const coord = await acoes.gerarConvite(nome());
+      if (!sec.ok || !coord.ok) throw new Error("não gerou");
+      expect((await convites.consultarConvite(sec.codigo)).convite?.papel).toBe("SECRETARIA");
+      expect((await convites.consultarConvite(coord.codigo)).convite?.papel).toBe("COORDENACAO");
+    });
+
+    it("gerarConvite recusa o cargo ADMIN, mesmo chamado por fora da tela", async () => {
+      comoAdmin();
+      const r = await acoes.gerarConvite(nome(), "ADMIN" as never);
+      expect(r.ok === false && r.mensagem).toMatch(/cargo/i);
+    });
+
+    it("alterarPapel troca coordenação e secretaria, e recusa a conta de administrador e o cargo ADMIN", async () => {
+      comoAdmin();
+      const alvo = await novaConta();
+      expect((await acoes.alterarPapel(alvo.id, "SECRETARIA")).ok).toBe(true);
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { id: alvo.id } })).papel).toBe("SECRETARIA");
+
+      expect((await acoes.alterarPapel(alvo.id, "ADMIN" as never)).ok).toBe(false);
+      expect((await acoes.alterarPapel(adminId, "COORDENACAO")).ok).toBe(false);
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { id: adminId } })).papel).toBe("ADMIN");
     });
 
     it("gerarConvite recusa nome inválido, com a mensagem para mostrar na tela", async () => {

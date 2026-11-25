@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import type { LinhaConvite, LinhaUsuario, Resultado } from "@/lib/usuarios";
-import { desativar, gerarConvite, reativar, redefinirSenha, renomear, revogar, type ResultadoLink } from "./actions";
+import { PAPEIS_DE_CONTA, ehPapelDeConta, rotuloDoPapel, type PapelDeConta } from "@/lib/papeis";
+import { alterarPapel, desativar, gerarConvite, reativar, redefinirSenha, renomear, revogar, type ResultadoLink } from "./actions";
 
 type LinkGerado = Extract<ResultadoLink, { ok: true }>;
 
@@ -20,6 +21,7 @@ const botao = "text-xs font-bold px-3 py-1.5 rounded border transition";
 
 export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: LinhaUsuario[]; convites: LinhaConvite[] }) {
   const [novoNome, setNovoNome] = useState("");
+  const [novoPapel, setNovoPapel] = useState<PapelDeConta>("COORDENACAO");
   const [erroConvite, setErroConvite] = useState("");
   const [link, setLink] = useState<LinkGerado | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -45,7 +47,7 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
     setErroConvite("");
     setOcupado(true);
     try {
-      const r = await gerarConvite(novoNome);
+      const r = await gerarConvite(novoNome, novoPapel);
       if (r.ok) {
         setLink(r);
         setCopiado(false);
@@ -132,7 +134,7 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
       <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
         <h2 className="text-xl font-bold text-gray-800">Convidar uma pessoa</h2>
         <p className="text-sm text-gray-600 mt-1">
-          Escolha o usuário que ela vai ter. Ao abrir o link, ela só define a senha. O convite vale 48 horas e cria uma conta de coordenação.
+          Escolha o usuário que ela vai ter. Ao abrir o link, ela só define a senha. O convite vale 48 horas. A coordenação acompanha as inscrições; a secretaria também edita fichas e monta quadrantes.
         </p>
         <form onSubmit={aoGerarConvite} className="mt-4 flex flex-col sm:flex-row gap-3 sm:items-start">
           <div className="flex-1">
@@ -157,6 +159,19 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
               </p>
             )}
           </div>
+          <div>
+            <label htmlFor="cargo-convite" className="block text-xs font-bold text-gray-600 mb-1">Cargo</label>
+            <select
+              id="cargo-convite"
+              value={novoPapel}
+              onChange={(e) => ehPapelDeConta(e.target.value) && setNovoPapel(e.target.value)}
+              className="w-full p-2.5 border border-gray-300 rounded bg-white outline-none focus:ring-cenaculo-gold"
+            >
+              {PAPEIS_DE_CONTA.map((p) => (
+                <option key={p} value={p}>{rotuloDoPapel(p)}</option>
+              ))}
+            </select>
+          </div>
           <button type="submit" disabled={ocupado} className="sm:mt-5 bg-cenaculo-blue text-white font-bold py-2.5 px-6 rounded hover:bg-[#1a1d7a] disabled:opacity-50 transition">
             Gerar convite
           </button>
@@ -179,7 +194,7 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
             </thead>
             <tbody className="divide-y divide-gray-200 block md:table-row-group">
               {usuarios.map((u) => {
-                const coordenacao = u.papel === "COORDENACAO";
+                const gerenciavel = u.papel !== "ADMIN";
                 const emEdicao = editando?.id === u.id;
                 return (
                   <tr key={u.id} className={`block md:table-row py-2 md:py-0 ${u.ativo ? "" : "bg-gray-50 text-gray-500"}`}>
@@ -209,7 +224,7 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
                         </p>
                       )}
                     </td>
-                    <td className="block md:table-cell px-4 py-2 md:p-4 align-top text-sm">{coordenacao ? "Coordenação" : "Administrador"}</td>
+                    <td className="block md:table-cell px-4 py-2 md:p-4 align-top text-sm">{rotuloDoPapel(u.papel)}</td>
                     <td className="block md:table-cell px-4 py-2 md:p-4 align-top">
                       <span className={`px-3 py-1 rounded-full text-xs font-bold ${u.ativo ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-600"}`}>
                         {u.ativo ? "Ativa" : "Desativada"}
@@ -217,8 +232,19 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
                     </td>
                     <td className="block md:table-cell px-4 py-2 md:p-4 align-top text-sm">{quando(u.criadoEm)}</td>
                     <td className="block md:table-cell px-4 py-2 md:p-4 align-top">
-                      {coordenacao ? (
-                        <div className="flex flex-wrap gap-2">
+                      {gerenciavel ? (
+                        <div className="flex flex-wrap gap-2 items-center">
+                          <select
+                            aria-label={`Cargo de ${u.nome}`}
+                            value={ehPapelDeConta(u.papel) ? u.papel : "COORDENACAO"}
+                            disabled={ocupado}
+                            onChange={(e) => ehPapelDeConta(e.target.value) && executar(u.id, () => alterarPapel(u.id, e.target.value as PapelDeConta))}
+                            className="text-xs font-bold px-2 py-1.5 rounded border border-gray-300 bg-white text-gray-700"
+                          >
+                            {PAPEIS_DE_CONTA.map((p) => (
+                              <option key={p} value={p}>{rotuloDoPapel(p)}</option>
+                            ))}
+                          </select>
                           <button type="button" disabled={ocupado} onClick={() => { setErroLinha(null); setEditando({ id: u.id, valor: u.nome }); }} className={`${botao} border-gray-300 text-gray-700 hover:bg-gray-50`}>
                             Renomear
                           </button>
@@ -267,7 +293,7 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
               {convites.map((c) => (
                 <tr key={c.id} className="block md:table-row py-2 md:py-0">
                   <td className="block md:table-cell px-4 py-2 md:p-4 align-top font-bold">{c.usuario}</td>
-                  <td className="block md:table-cell px-4 py-2 md:p-4 align-top text-sm">{c.tipo === "REDEFINICAO" ? "Redefinição de senha" : "Nova conta"}</td>
+                  <td className="block md:table-cell px-4 py-2 md:p-4 align-top text-sm">{c.tipo === "REDEFINICAO" ? "Redefinição de senha" : `Nova conta (${rotuloDoPapel(c.papel)})`}</td>
                   <td className="block md:table-cell px-4 py-2 md:p-4 align-top">
                     <span className={`px-3 py-1 rounded-full text-xs font-bold ${ROTULO_ESTADO[c.estado].classe}`}>{ROTULO_ESTADO[c.estado].texto}</span>
                     <div className="text-xs text-gray-500 mt-1">

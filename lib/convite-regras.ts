@@ -7,8 +7,8 @@ export { SENHA_MINIMA, SENHA_MAXIMA_BYTES, validarSenha } from "./senha";
 
 export const DURACAO_CONVITE_MS = 48 * 60 * 60 * 1000; // o convite vale 48 horas
 
-export const PAPEIS = ["ADMIN", "COORDENACAO"] as const;
-export type Papel = (typeof PAPEIS)[number];
+// Os cargos ficam em lib/papeis.ts; reexportados aqui para quem já importava daqui.
+export { PAPEIS, type Papel } from "./papeis";
 
 // Código do link: 256 bits aleatórios, impossível de adivinhar.
 export function gerarCodigo(): string {

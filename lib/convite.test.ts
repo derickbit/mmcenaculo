@@ -20,8 +20,8 @@ describe.skipIf(!urlTeste)("convites (banco de testes)", () => {
   let n = 0;
   const nome = () => `u${sufixo}x${++n}`;
 
-  const novo = async (extra: { nomeUsuario?: string; agora?: Date } = {}) => {
-    const resultado = await convite.criarConvite({ nomeUsuario: extra.nomeUsuario ?? nome(), criadoPorId: adminId, agora: extra.agora });
+  const novo = async (extra: { nomeUsuario?: string; agora?: Date; papel?: "COORDENACAO" | "SECRETARIA" } = {}) => {
+    const resultado = await convite.criarConvite({ nomeUsuario: extra.nomeUsuario ?? nome(), criadoPorId: adminId, agora: extra.agora, papel: extra.papel });
     if (!resultado.ok) throw new Error(`nao criou o convite: ${resultado.mensagem}`);
     return resultado;
   };
@@ -60,6 +60,20 @@ describe.skipIf(!urlTeste)("convites (banco de testes)", () => {
 
       const linhaDoBanco = JSON.stringify(await prisma.convite.findUniqueOrThrow({ where: { id: criado.id } }));
       expect(linhaDoBanco).not.toContain(codigo);
+    });
+
+    it("sem dizer o cargo, o convite é de COORDENACAO; com SECRETARIA, guarda o cargo escolhido", async () => {
+      expect((await novo()).convite.papel).toBe("COORDENACAO");
+      expect((await novo({ papel: "SECRETARIA" })).convite.papel).toBe("SECRETARIA");
+    });
+
+    it("recusa cargo que não pode ser dado por convite (ADMIN ou inventado), sem criar nada", async () => {
+      const usuario = nome();
+      for (const papel of ["ADMIN", "DONO", ""]) {
+        const r = await convite.criarConvite({ nomeUsuario: usuario, criadoPorId: adminId, papel: papel as never });
+        expect(r.ok === false && r.motivo).toBe("PAPEL_INVALIDO");
+      }
+      expect(await prisma.convite.count({ where: { nomeUsuario: usuario } })).toBe(0);
     });
 
     it("recusa usuário inválido", async () => {
@@ -130,6 +144,21 @@ describe.skipIf(!urlTeste)("convites (banco de testes)", () => {
       const gasto = await prisma.convite.findUniqueOrThrow({ where: { id: criado.id } });
       expect(gasto.usadoEm).toBeTruthy();
       expect(gasto.usadoPorId).toBe(conta.id);
+    });
+
+    it("convite de SECRETARIA cria uma conta SECRETARIA", async () => {
+      const usuario = nome();
+      const { codigo } = await novo({ nomeUsuario: usuario, papel: "SECRETARIA" });
+      expect((await convite.aceitarConvite(codigo, SENHA)).ok).toBe(true);
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { nome: usuario } })).papel).toBe("SECRETARIA");
+    });
+
+    it("se o convite trouxer um cargo inválido no banco (adulterado), a conta nasce com o de menos poder, nunca ADMIN", async () => {
+      const usuario = nome();
+      const { codigo, convite: criado } = await novo({ nomeUsuario: usuario });
+      await prisma.convite.update({ where: { id: criado.id }, data: { papel: "ADMIN" } });
+      expect((await convite.aceitarConvite(codigo, SENHA)).ok).toBe(true);
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { nome: usuario } })).papel).toBe("COORDENACAO");
     });
 
     it("o mesmo convite não funciona duas vezes", async () => {

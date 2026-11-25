@@ -149,6 +149,49 @@ describe.skipIf(!urlTeste)("gestão de contas (banco de testes)", () => {
     });
   });
 
+  describe("cargo", () => {
+    it("muda de coordenação para secretaria e de volta, e a conta continua ativa e com a mesma senha", async () => {
+      const alvo = await novaConta();
+      expect((await usuarios.alterarPapelUsuario(alvo.id, "SECRETARIA")).ok).toBe(true);
+      const sec = await prisma.usuario.findUniqueOrThrow({ where: { id: alvo.id } });
+      expect(sec.papel).toBe("SECRETARIA");
+      expect(sec.ativo).toBe(true);
+      expect(sec.senha).toBe(alvo.senha);
+      expect(sec.sessoesValidasDesde.getTime()).toBe(alvo.sessoesValidasDesde.getTime()); // não derruba a sessão
+
+      expect((await usuarios.alterarPapelUsuario(alvo.id, "COORDENACAO")).ok).toBe(true);
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { id: alvo.id } })).papel).toBe("COORDENACAO");
+    });
+
+    it("nunca promove a ADMIN, nem aceita cargo inventado", async () => {
+      const alvo = await novaConta();
+      for (const papel of ["ADMIN", "DONO", ""]) {
+        const r = await usuarios.alterarPapelUsuario(alvo.id, papel as never);
+        expect(r.ok === false && r.motivo).toBe("PAPEL_INVALIDO");
+      }
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { id: alvo.id } })).papel).toBe("COORDENACAO");
+    });
+
+    it("não rebaixa o administrador nem mexe em conta que não existe", async () => {
+      const doAdmin = await usuarios.alterarPapelUsuario(adminId, "COORDENACAO");
+      expect(doAdmin.ok === false && doAdmin.motivo).toBe("NAO_PERMITIDO");
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { id: adminId } })).papel).toBe("ADMIN");
+
+      const inexistente = await usuarios.alterarPapelUsuario("00000000-0000-0000-0000-000000000000", "SECRETARIA");
+      expect(inexistente.ok === false && inexistente.motivo).toBe("CONTA_INEXISTENTE");
+    });
+
+    it("a conta de secretaria é gerida como a de coordenação: renomear, desativar e reativar funcionam", async () => {
+      const sec = await novaConta({ papel: "SECRETARIA" });
+      const novo = "novo-g" + sufixo + "-sec";
+      expect((await usuarios.renomearUsuario(sec.id, novo)).ok).toBe(true);
+      expect((await usuarios.desativarUsuario(sec.id)).ok).toBe(true);
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { id: sec.id } })).ativo).toBe(false);
+      expect((await usuarios.reativarUsuario(sec.id)).ok).toBe(true);
+      expect((await prisma.usuario.findUniqueOrThrow({ where: { id: sec.id } })).papel).toBe("SECRETARIA"); // o cargo se mantém
+    });
+  });
+
   describe("listas da tela", () => {
     it("listarUsuarios traz o admin primeiro e nunca devolve a senha", async () => {
       await novaConta({ nome: `g${sufixo}-lista-b` });
