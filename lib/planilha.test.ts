@@ -125,11 +125,11 @@ describe("planilha de inscritos Kids", () => {
 describe("planilha de frequência", () => {
   it("lista as presenças de cada membro", () => {
     const aba = abaFrequencia([
-      { nome: "Ana", grupo: "Salve Maria", cenaculoFeito: "83", presencas: [{ atividade: { nome: "Missa" } }, { atividade: { nome: "Reunião" } }] },
+      { nome: "Ana", grupo: "Salve Maria", cenaculoFeito: 83, telefone: "(53) 99999-8888", email: "ana@x.com", cidade: "Pelotas", dataNascimento: new Date("1990-05-20T00:00:00Z"), instagram: "ana", presencas: [{ atividade: { nome: "Missa" } }, { atividade: { nome: "Reunião" } }] },
       { nome: "Davi", grupo: "Gabaon", cenaculoFeito: null, presencas: [] },
     ]);
-    expect(valores(aba.linhas[1] as unknown[])).toEqual(["Ana", "Salve Maria", "83º", 2, "Missa, Reunião"]);
-    expect(valores(aba.linhas[2] as unknown[])).toEqual(["Davi", "Gabaon", "N/A", 0, "Nenhum evento registrado"]);
+    expect(valores(aba.linhas[1] as unknown[])).toEqual(["Ana", "Salve Maria", "83º", "(53) 99999-8888", "ana@x.com", "Pelotas", "20/05/1990", "@ana", 2, "Missa, Reunião"]);
+    expect(valores(aba.linhas[2] as unknown[])).toEqual(["Davi", "Gabaon", "N/A", "-", "-", "-", "-", "-", 0, "Nenhum evento registrado"]);
   });
 });
 

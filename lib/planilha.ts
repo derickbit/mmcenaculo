@@ -47,7 +47,12 @@ export type InscricaoKidsExport = {
 export type MembroExport = {
   nome: string;
   grupo: string;
-  cenaculoFeito: string | null;
+  cenaculoFeito: number | null;
+  telefone?: string | null;
+  email?: string | null;
+  cidade?: string | null;
+  dataNascimento?: Date | null;
+  instagram?: string | null;
   presencas: { atividade?: { nome: string } | null }[];
 };
 
@@ -114,16 +119,21 @@ export function abaInscritosKids(inscricoes: InscricaoKidsExport[]): Aba {
 
 export function abaFrequencia(membros: MembroExport[]): Aba {
   const linhas: SheetData = [
-    cabecalho(["Nome", "Grupo", "Cenáculo", "Total de Presenças", "Eventos Frequentados"]),
+    cabecalho(["Nome", "Grupo", "Cenáculo", "Telefone", "E-mail", "Cidade", "Data de Nascimento", "Instagram", "Total de Presenças", "Eventos Frequentados"]),
     ...membros.map((m) => [
       m.nome,
       m.grupo,
       m.cenaculoFeito ? `${m.cenaculoFeito}º` : "N/A",
+      ou(m.telefone),
+      ou(m.email),
+      ou(m.cidade),
+      m.dataNascimento ? dataNascimentoBR(m.dataNascimento) : "-",
+      m.instagram ? `@${m.instagram}` : "-",
       m.presencas.length,
       m.presencas.map((p) => p.atividade?.nome).filter(Boolean).join(", ") || "Nenhum evento registrado",
     ]),
   ];
-  return { nome: "Relatorio_Frequencia", linhas, larguras: [30, 24, 12, 16, 60] };
+  return { nome: "Relatorio_Frequencia", linhas, larguras: [30, 24, 12, 18, 30, 18, 18, 20, 16, 60] };
 }
 
 // ---------- o arquivo ----------

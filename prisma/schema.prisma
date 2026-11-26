@@ -120,7 +120,12 @@ model PreCadastro {
 model Membro {
   id             String     @id @default(uuid())
   nome           String
-  cenaculoFeito  String?    // Ex: "83º Cenáculo"
+  cenaculoFeito  Int?       // número do Cenáculo que a pessoa fez (ex.: 83)
+  telefone       String?
+  email          String?
+  cidade         String?
+  dataNascimento DateTime?  @db.Date // só dia, mês e ano; o aniversário sai daqui
+  instagram      String?    // só o usuário, sem @
   criadoEm       DateTime   @default(now())
 
   presencas      Presenca[] // Ligação mágica do Prisma

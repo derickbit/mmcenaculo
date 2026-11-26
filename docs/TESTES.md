@@ -435,6 +435,20 @@ Os grupos de oração da comunidade (Salve Maria, Gabaon...) deixaram de ser um 
 
 *No navegador* (`e2e/painel.spec.ts`): a coordenação cadastra os 6 grupos pelo botão (repetir não duplica), cadastra um membro em dois grupos (sem marcar nenhum é recusado), o grupo passa a contar o membro, ela o escolhe como coordenador (fica gravado ao recarregar), outro ano começa sem coordenadores, edita o horário, desativa um grupo (some do cadastro de membros), baixa a planilha do grupo; e a **secretaria** não vê o item no menu nem abre a página.
 
+### 22. Membros detalhados: `lib/membros-regras.test.ts` (11), `lib/membros.test.ts` (11, com banco) e `app/painelmmc/frequencia/EditarMembro.test.tsx` (7, de tela)
+
+O membro ganhou telefone, e-mail, cidade, data de nascimento (de onde sai o aniversário), Instagram e o número do Cenáculo como **número**. Só o nome é obrigatório: os membros antigos não têm os demais dados.
+
+*Regras sem banco:* telefone precisa de DDD e é guardado formatado; e-mail em minúsculas e com formato válido; nascimento é data real, de 1900 em diante e fora do futuro; Instagram aceita `@usuario`, `usuario` e o endereço do perfil (vira só o usuário); o Cenáculo é inteiro de 1 a 999; campo vazio vira nulo; todos os erros vêm juntos; o aniversário sai como dia/mês, sem depender do fuso.
+
+*Com banco:* cadastrar grava tudo e liga os grupos; recusa dado inválido, falta de grupo, grupo inexistente ou desativado e nome repetido ou parecido (acento, caixa, espaços), **sem gravar nada**. Editar troca os dados e os grupos (sai um, entra outro, um continua); campo apagado vira vazio; **presenças e coordenações não se perdem** ao trocar de grupo; um grupo já desativado em que a pessoa estava é mantido, mas ela não entra em outro desativado; um membro antigo pode ficar sem grupo; mudar só a caixa do próprio nome é aceito, usar o nome de outra pessoa não; membro inexistente é recusado.
+
+*A janela de edição:* abre com os dados atuais (vazios nos membros antigos), marca os grupos atuais e mostra o desativado em que a pessoa já está; Salvar envia dados e grupos e fecha; erro do servidor aparece no campo; falha de rede avisa sem fechar; Cancelar descarta o rascunho.
+
+*A migration* `5_membros_detalhes` converte o texto antigo do Cenáculo ("83", "83º Cenáculo", "Fez o 82º") no número, e deixa vazio o que não tem número (conferido com esses casos).
+
+*No navegador* (`e2e/painel.spec.ts`): a coordenação cadastra um membro com contato e aniversário (aparecem no cartão), a edição recusa e-mail inválido sem fechar, e ao salvar a cidade nova e o segundo grupo ficam gravados no banco.
+
 ### Privacidade e consentimento (`lib/privacidade.test.ts`, `lib/inscricao.test.ts`, `app/api/inscricao/route.test.ts`, `app/inscricao/formularios.test.tsx`)
 
 - Os textos de consentimento (adulto e Kids) trazem o e-mail de contato e o prazo de guarda que vêm das mesmas constantes da página `/privacidade`, e dizem que a informação de saúde só serve para o cuidado no evento.

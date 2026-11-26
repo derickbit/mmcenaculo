@@ -2,6 +2,9 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import PainelAbasFrequencia from "./PainelAbasFrequencia";
 import { exigirGestao, exigirGestaoPagina } from "@/lib/auth";
+import { criarMembro, editarMembro } from "@/lib/membros";
+import { entradaDoFormulario } from "@/lib/membros-regras";
+import type { DadosEdicaoMembro, RespostaEdicaoMembro } from "./EditarMembro";
 
 export const revalidate = 0;
 
@@ -32,41 +35,26 @@ export default async function FrequenciaPage() {
     select: { id: true, nome: true, ativo: true },
   });
 
-  // 🔴 AÇÃO ATUALIZADA: Bloqueio inteligente de nomes duplicados ou parecidos
-async function cadastrarMembro(formData: FormData) {
+  // Cadastro de membro: as regras (dados, grupos ativos, nome repetido ou parecido) ficam em lib/membros.
+  async function cadastrarMembro(formData: FormData) {
     "use server";
     await exigirGestao();
-    const nome = formData.get("nome") as string;
     // Os grupos marcados chegam como ids da tabela de grupos (um membro pode estar em vários).
-    const idsMarcados = Array.from(new Set(formData.getAll("grupo") as string[]));
-
-    const cenaculoFeito = formData.get("cenaculoFeito") as string;
-
-    if (!nome || idsMarcados.length === 0) return { erro: "Dados incompletos. Marque pelo menos um grupo." };
-
-    // Só vale grupo que existe e está ativo (o formulário pode ter ficado aberto enquanto alguém desativou ou excluiu um grupo).
-    const gruposValidos = await prisma.grupo.findMany({ where: { id: { in: idsMarcados }, ativo: true }, select: { id: true } });
-    if (gruposValidos.length !== idsMarcados.length) {
-      return { erro: "Um dos grupos marcados não existe mais ou foi desativado. Atualize a página e tente de novo." };
-    }
-
-    const nomeNormalizado = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    const todosMembros = await prisma.membro.findMany({ select: { nome: true } });
-    
-    const jaExiste = todosMembros.some(m => 
-      m.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim() === nomeNormalizado
-    );
-
-    if (jaExiste) {
-      return { erro: `Atenção: Já existe alguém chamado "${nome}" (ou muito parecido) cadastrado!` };
-    }
-
-    await prisma.membro.create({
-      data: { nome, cenaculoFeito, grupos: { create: gruposValidos.map((g) => ({ grupoId: g.id })) } }
-    });
-    
+    const r = await criarMembro(entradaDoFormulario(formData), formData.getAll("grupo") as string[]);
+    if (!r.ok) return { erro: r.mensagem };
     revalidatePath("/painelmmc/frequencia");
     return { sucesso: true };
+  }
+
+  // Edição dos dados e dos grupos de um membro já cadastrado.
+  async function editarMembroAcao(id: string, dados: DadosEdicaoMembro, grupoIds: string[]): Promise<RespostaEdicaoMembro> {
+    "use server";
+    await exigirGestao();
+    const r = await editarMembro(id, dados, grupoIds);
+    if (!r.ok) return { ok: false, erros: r.erros && Object.keys(r.erros).length > 0 ? (r.erros as Record<string, string>) : { _geral: r.mensagem } };
+    revalidatePath("/painelmmc/frequencia");
+    revalidatePath("/painelmmc/grupos");
+    return { ok: true };
   }
 
   async function cadastrarAtividade(formData: FormData) {
@@ -124,6 +112,7 @@ async function cadastrarMembro(formData: FormData) {
         atividades={atividades} 
         grupos={grupos}
         cadastrarMembro={cadastrarMembro}
+        editarMembro={editarMembroAcao}
         cadastrarAtividade={cadastrarAtividade}
         salvarChamada={salvarChamada}
         excluirMembro={excluirMembro}

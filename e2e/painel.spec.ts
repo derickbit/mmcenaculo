@@ -294,3 +294,52 @@ test("grupos pós-cenáculo: a coordenação cadastra os grupos, põe um membro 
   await expect(sec).toHaveURL(/\/painelmmc$/);
   await contextoSec.close();
 });
+
+test("membros detalhados: cadastra com contato e aniversário, edita os dados e troca os grupos", async ({ page }) => {
+  await entrar(page, "coord-grupos", "senha-da-coord-123");
+  await expect(page).toHaveURL(/\/painelmmc$/);
+  await page.goto("/painelmmc/frequencia");
+  await page.getByRole("button", { name: /Gerenciar Membros/ }).click();
+
+  // cadastro com os dados novos
+  await page.getByPlaceholder("Ex: João da Silva").fill("Carla Detalhes");
+  await page.getByLabel("Salve Maria", { exact: true }).check();
+  await page.getByLabel("Telefone", { exact: true }).fill("53999998888");
+  await page.getByLabel("E-mail", { exact: true }).fill("carla@teste.com");
+  await page.getByLabel("Cidade", { exact: true }).fill("Pelotas");
+  await page.getByLabel("Data de nascimento", { exact: true }).fill("1990-05-20");
+  await page.getByLabel("Instagram", { exact: true }).fill("@carla.mmc");
+  await page.getByLabel("Cenáculo (Só nº)").fill("83");
+  await page.getByRole("button", { name: "+ Adicionar Membro" }).click();
+  await expect(page.getByText("Membro cadastrado com sucesso!")).toBeVisible();
+
+  const contato = page.getByRole("list", { name: "Contato de Carla Detalhes" });
+  await expect(contato).toContainText("(53) 99999-8888");
+  await expect(contato).toContainText("carla@teste.com");
+  await expect(contato).toContainText("Pelotas");
+  await expect(contato).toContainText("Aniversário: 20/05");
+  await expect(contato).toContainText("@carla.mmc");
+
+  // e-mail inválido é recusado na edição, sem fechar a janela
+  await page.getByRole("button", { name: "Editar Carla Detalhes" }).click();
+  const janela = page.getByRole("dialog");
+  await janela.getByLabel("E-mail", { exact: true }).fill("sem-arroba");
+  await janela.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(janela.getByText("E-mail inválido.")).toBeVisible();
+
+  // edição certa: muda a cidade e põe a pessoa também no Marta e Maria
+  await janela.getByLabel("E-mail", { exact: true }).fill("carla@teste.com");
+  await janela.getByLabel("Cidade", { exact: true }).fill("Canguçu");
+  await janela.getByLabel("Marta e Maria", { exact: true }).check();
+  await janela.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Contato de Carla Detalhes" })).toContainText("Canguçu");
+
+  // ficou gravado no banco: dados e os dois grupos
+  const m = await consulta<{ cidade: string; cenaculoFeito: number; instagram: string }>(`SELECT cidade, "cenaculoFeito", instagram FROM "Membro" WHERE nome = 'Carla Detalhes'`);
+  expect(m[0]).toMatchObject({ cidade: "Canguçu", cenaculoFeito: 83, instagram: "carla.mmc" });
+  const grupos = await consulta<{ nome: string }>(
+    `SELECT g.nome FROM "MembroGrupo" mg JOIN "Grupo" g ON g.id = mg."grupoId" JOIN "Membro" m ON m.id = mg."membroId" WHERE m.nome = 'Carla Detalhes' ORDER BY g.nome`
+  );
+  expect(grupos.map((g) => g.nome)).toEqual(["Marta e Maria", "Salve Maria"]);
+});

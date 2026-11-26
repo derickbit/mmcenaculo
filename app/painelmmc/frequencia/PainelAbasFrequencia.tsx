@@ -2,11 +2,24 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import EditarMembro, { type DadosEdicaoMembro, type RespostaEdicaoMembro } from "./EditarMembro";
+import { aniversario } from "@/lib/membros-regras";
 
 type Presenca = { id: string; atividadeId: string; atividade?: { nome: string } | null };
 // Os grupos vêm da tabela de grupos (tela Grupos): cada membro leva os seus ({ id, nome }).
 type GrupoDoMembro = { id: string; nome: string };
-type Membro = { id: string; nome: string; grupos: GrupoDoMembro[]; cenaculoFeito: string | null; presencas: Presenca[] };
+type Membro = {
+  id: string;
+  nome: string;
+  grupos: GrupoDoMembro[];
+  cenaculoFeito: number | null;
+  telefone?: string | null;
+  email?: string | null;
+  cidade?: string | null;
+  dataNascimento?: Date | string | null;
+  instagram?: string | null;
+  presencas: Presenca[];
+};
 type Atividade = { id: string; nome: string; data: Date };
 type Grupo = { id: string; nome: string; ativo: boolean };
 
@@ -15,6 +28,7 @@ type PainelProps = {
   atividades: Atividade[];
   grupos: Grupo[];
   cadastrarMembro: (formData: FormData) => Promise<{ erro?: string; sucesso?: boolean } | void>;
+  editarMembro: (id: string, dados: DadosEdicaoMembro, grupoIds: string[]) => Promise<RespostaEdicaoMembro>;
   cadastrarAtividade: (formData: FormData) => Promise<void>;
   salvarChamada: (atividadeId: string, presentes: string[], filtrados: string[]) => Promise<void>;
   excluirMembro: (formData: FormData) => Promise<void>;
@@ -25,6 +39,7 @@ export default function PainelAbasFrequencia({
   atividades, 
   grupos, 
   cadastrarMembro, 
+  editarMembro,
   cadastrarAtividade, 
   salvarChamada,
   excluirMembro 
@@ -270,11 +285,31 @@ export default function PainelAbasFrequencia({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">Cenáculo (Só nº)</label>
-                  <input type="number" name="cenaculoFeito" className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" placeholder="Ex: 83" min="1" />
+                  <label htmlFor="novo-telefone" className="block text-xs font-bold text-gray-600 mb-1">Telefone</label>
+                  <input id="novo-telefone" type="tel" name="telefone" className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" placeholder="(53) 99999-9999" />
+                </div>
+                <div>
+                  <label htmlFor="novo-email" className="block text-xs font-bold text-gray-600 mb-1">E-mail</label>
+                  <input id="novo-email" type="email" name="email" className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" />
+                </div>
+                <div>
+                  <label htmlFor="novo-cidade" className="block text-xs font-bold text-gray-600 mb-1">Cidade</label>
+                  <input id="novo-cidade" type="text" name="cidade" className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" />
+                </div>
+                <div>
+                  <label htmlFor="novo-nascimento" className="block text-xs font-bold text-gray-600 mb-1">Data de nascimento</label>
+                  <input id="novo-nascimento" type="date" name="dataNascimento" className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" />
+                </div>
+                <div>
+                  <label htmlFor="novo-instagram" className="block text-xs font-bold text-gray-600 mb-1">Instagram</label>
+                  <input id="novo-instagram" type="text" name="instagram" className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" placeholder="@usuario" />
+                </div>
+                <div>
+                  <label htmlFor="novo-cenaculo" className="block text-xs font-bold text-gray-600 mb-1">Cenáculo (Só nº)</label>
+                  <input id="novo-cenaculo" type="number" name="cenaculoFeito" className="w-full p-2.5 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" placeholder="Ex: 83" min="1" />
                 </div>
 
-                <div className="md:col-span-3 mt-2 md:mt-0 flex items-end justify-end h-full">
+                <div className="md:col-span-2 mt-2 md:mt-0 flex items-end justify-end h-full">
                   <button type="submit" className="w-full md:w-auto bg-cenaculo-blue text-white font-bold py-2.5 px-8 rounded hover:bg-[#1a1d7a] transition shadow">
                     + Adicionar Membro
                   </button>
@@ -294,6 +329,20 @@ export default function PainelAbasFrequencia({
                         {m.grupos.length === 0 && <span className="text-[10px] text-gray-400 italic">Sem grupo</span>}
                       </div>
                       <p className="text-xs text-gray-400 mt-1">Cenáculo: {m.cenaculoFeito ? `${m.cenaculoFeito}º` : "S/N"}</p>
+                      {(m.telefone || m.email || m.cidade || m.dataNascimento || m.instagram) && (
+                        <ul className="text-xs text-gray-500 mt-1 space-y-0.5" aria-label={`Contato de ${m.nome}`}>
+                          {m.telefone && <li>{m.telefone}</li>}
+                          {m.email && <li className="break-all">{m.email}</li>}
+                          {m.cidade && <li>{m.cidade}</li>}
+                          {m.dataNascimento && <li>Aniversário: {aniversario(m.dataNascimento)}</li>}
+                          {m.instagram && <li>@{m.instagram}</li>}
+                        </ul>
+                      )}
+                      <EditarMembro
+                        membro={{ id: m.id, nome: m.nome, telefone: m.telefone ?? null, email: m.email ?? null, cidade: m.cidade ?? null, dataNascimento: m.dataNascimento ?? null, instagram: m.instagram ?? null, cenaculoFeito: m.cenaculoFeito, grupos: m.grupos }}
+                        grupos={grupos}
+                        editarMembro={editarMembro}
+                      />
                     </div>
                     
                     <div className="flex flex-col items-end gap-2">

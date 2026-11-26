@@ -89,7 +89,7 @@ describe.skipIf(!urlTeste)("exportação de planilhas (banco de testes)", () => 
     grupoBId = (await prisma.grupo.create({ data: { nome: `Grupo${sufixo}B` } })).id;
     const grupoCId = (await prisma.grupo.create({ data: { nome: `Grupo${sufixo}C` } })).id;
     const membroA = await prisma.membro.create({
-      data: { nome: `Ana Membro ${sufixo}`, cenaculoFeito: "83", grupos: { create: [{ grupoId: grupoAId }, { grupoId: grupoCId }] } },
+      data: { nome: `Ana Membro ${sufixo}`, cenaculoFeito: 83, grupos: { create: [{ grupoId: grupoAId }, { grupoId: grupoCId }] } },
     });
     await prisma.membro.create({ data: { nome: `Davi Membro ${sufixo}`, grupos: { create: [{ grupoId: grupoBId }] } } });
     const atividade = await prisma.atividade.create({ data: { nome: `Missa ${sufixo}`, data: new Date() } });

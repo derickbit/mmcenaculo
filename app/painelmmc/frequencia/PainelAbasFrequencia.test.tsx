@@ -13,9 +13,9 @@ const antigo = { id: "g-antigo", nome: "Grupo Antigo", ativo: false };
 
 const presenca = (id: string, atividadeId: string, nome: string) => ({ id, atividadeId, atividade: { nome } });
 const membros = [
-  { id: "m-ana", nome: "Ana", cenaculoFeito: "83", grupos: [gabaon, salve], presencas: [presenca("p1", "a1", "Missa")] },
+  { id: "m-ana", nome: "Ana", cenaculoFeito: 83, grupos: [gabaon, salve], presencas: [presenca("p1", "a1", "Missa")] },
   { id: "m-bia", nome: "Bia", cenaculoFeito: null, grupos: [salve], presencas: [] },
-  { id: "m-davi", nome: "Davi", cenaculoFeito: "80", grupos: [gabaon], presencas: [] },
+  { id: "m-davi", nome: "Davi", cenaculoFeito: 80, grupos: [gabaon], presencas: [] },
   { id: "m-eva", nome: "Eva", cenaculoFeito: null, grupos: [antigo], presencas: [] },
   { id: "m-fred", nome: "Fred", cenaculoFeito: null, grupos: [], presencas: [] },
 ];
@@ -26,6 +26,7 @@ const montar = (grupos = [salve, gabaon, antigo], extra: Partial<Parameters<type
     cadastrarMembro: vi.fn().mockResolvedValue({ sucesso: true }),
     cadastrarAtividade: vi.fn().mockResolvedValue(undefined),
     salvarChamada: vi.fn().mockResolvedValue(undefined),
+    editarMembro: vi.fn().mockResolvedValue({ ok: true }),
     excluirMembro: vi.fn().mockResolvedValue(undefined),
   };
   render(<PainelAbasFrequencia membros={membros} atividades={atividades} grupos={grupos} {...acoes} {...extra} />);
