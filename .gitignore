@@ -51,3 +51,6 @@ next-env.d.ts
 # testes de ponta a ponta (Playwright)
 /test-results/
 /playwright-report/
+
+# dados pessoais usados só no seeder de teste local (nunca vão para o repositório)
+/prisma/seed-dados/*.local.json

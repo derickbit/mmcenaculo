@@ -353,7 +353,7 @@ test("quadrantes: a secretaria cria o quadrante do Cenáculo e monta com membro,
   // cria o quadrante do evento a partir do modelo do Cenáculo
   await page.getByRole("button", { name: "Criar quadrante de Cenáculo E2E" }).click();
   await expect(page).toHaveURL(/\/painelmmc\/quadrantes\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { name: "Equipe II – Contato" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Equipe II – Equipe de Contato" })).toBeVisible();
   await expect(page.getByRole("article", { name: "Sineteira" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(22); // 1 + 5 + 8 + 2 + 6 seções do modelo
 
@@ -387,18 +387,42 @@ test("quadrantes: a secretaria cria o quadrante do Cenáculo e monta com membro,
   await painelS.getByRole("button", { name: "Adicionar", exact: true }).click();
   await expect(servicais.getByRole("row", { name: /João de Fora/ })).toContainText("(53) 98888-7777");
 
-  // renomear um grupo do retiro e trocar a cor da faixa; a seção do modelo não tem Renomear
+  // os grupos de Nossa Senhora do modelo são padrão: sem Renomear nem Excluir (só a cor da faixa muda)
   await expect(sineteira.getByText("Renomear")).toHaveCount(0);
-  await grupo1.getByText("Renomear").click();
-  await grupo1.getByLabel("Novo nome da seção Grupo 1").fill("Nossa Senhora Aparecida");
-  await grupo1.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByRole("article", { name: "Nossa Senhora Aparecida" })).toBeVisible();
+  await expect(grupo1).toContainText("Nossa Senhora Rainha da Paz");
+  await expect(grupo1.getByText("Renomear")).toHaveCount(0);
+  await expect(grupo1.getByText("Excluir seção")).toHaveCount(0);
+  await grupo1.getByRole("button", { name: "Cor #be123c" }).click();
+  await expect(grupo1.getByRole("button", { name: "Cor #be123c" })).toHaveAttribute("aria-pressed", "true");
+
+  // uma seção criada na hora se renomeia
+  await page.getByLabel("Novo grupo ou seção").fill("Luz do Céu");
+  await page.getByRole("button", { name: "+ Criar seção" }).click();
+  const nova = page.getByRole("article", { name: "Luz do Céu" });
+  await nova.getByText("Renomear").click();
+  await nova.getByLabel("Novo nome da seção Luz do Céu").fill("Luz da Manhã");
+  await nova.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Luz da Manhã" })).toBeVisible();
 
   // tudo ficou gravado (recarregando a página)
   await page.reload();
-  await expect(page.getByRole("article", { name: "Nossa Senhora Aparecida" }).getByRole("row", { name: /Maria Painel/ })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Grupo 1" }).getByRole("row", { name: /Maria Painel/ })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Luz da Manhã" })).toBeVisible();
   await expect(page.getByLabel("Função de Carla Detalhes")).toHaveValue("Titular");
   await expect(page.getByRole("article", { name: "Serviçais" }).getByRole("row", { name: /João de Fora/ })).toBeVisible();
+
+  // exportar: os botões levam a um PDF e a um Excel de verdade (a secretaria também pode)
+  const exportar = page.getByRole("region", { name: "Exportar o quadrante" });
+  await expect(exportar.getByRole("link", { name: "Ver PDF" })).toHaveAttribute("target", "_blank");
+  const pdf = await page.request.get((await exportar.getByRole("link", { name: "Baixar PDF" }).getAttribute("href"))!);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  const xlsx = await page.request.get((await exportar.getByRole("link", { name: "Baixar Excel" }).getAttribute("href"))!);
+  expect(xlsx.status()).toBe(200);
+  expect(xlsx.headers()["content-disposition"]).toContain(".xlsx");
+  await exportar.getByLabel(/Incluir a página/).uncheck(); // sem a página de grupos o link muda
+  await expect(exportar.getByRole("link", { name: "Baixar PDF" })).toHaveAttribute("href", /grupos=0/);
 
   // tirar uma pessoa da lista não apaga o cadastro dela
   await page.getByRole("button", { name: "Tirar Carla Detalhes de Sineteira" }).click();

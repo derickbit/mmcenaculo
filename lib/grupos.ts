@@ -98,7 +98,7 @@ export type LinhaGrupo = {
   local: string | null;
   ativo: boolean;
   totalMembros: number;
-  coordenadores: { id: string; membroId: string; nome: string }[]; // só os do ano pedido
+  coordenadores: { id: string; membroId: string; nome: string; telefone?: string | null; email?: string | null }[]; // só os do ano pedido
 };
 
 export async function listarGrupos(ano: number): Promise<LinhaGrupo[]> {
@@ -106,7 +106,7 @@ export async function listarGrupos(ano: number): Promise<LinhaGrupo[]> {
     orderBy: { nome: "asc" },
     include: {
       _count: { select: { membros: true } },
-      coordenadores: { where: { ano }, include: { membro: { select: { nome: true } } } },
+      coordenadores: { where: { ano }, include: { membro: { select: { nome: true, telefone: true, email: true } } } },
     },
   });
   return grupos.map((g) => ({
@@ -118,7 +118,7 @@ export async function listarGrupos(ano: number): Promise<LinhaGrupo[]> {
     ativo: g.ativo,
     totalMembros: g._count.membros,
     coordenadores: g.coordenadores
-      .map((c) => ({ id: c.id, membroId: c.membroId, nome: c.membro.nome }))
+      .map((c) => ({ id: c.id, membroId: c.membroId, nome: c.membro.nome, telefone: c.membro.telefone, email: c.membro.email }))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
   }));
 }

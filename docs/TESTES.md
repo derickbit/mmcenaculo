@@ -453,7 +453,7 @@ O membro ganhou telefone, e-mail, cidade, data de nascimento (de onde sai o aniv
 
 O quadrante é a lista de quem serve e de quem faz o retiro, em seções com faixa colorida. Um por evento (só Cenáculo e Cenaculão). Cursistas vêm das inscrições, equipes dos membros e serviçais de fora do movimento são digitados.
 
-*Modelos e regras:* o Cenáculo nasce com as seções do documento (Orientador; Equipe de Serviço; Equipe II – Contato; Equipe III – Intercessão; Grupos 1 a 6), só os grupos do retiro se renomeiam e se excluem; o Cenaculão nasce com Orientador, Conselho Gestor, Assistentes e Serviçais, e os grupos se criam na hora. Colunas por tipo (Cenáculo: nome, telefone, cidade, e-mail, aniversário; Cenaculão: nome, telefone, aniversário, Cenáculo feito). Cor só em #rrggbb; nome de seção e função com limites; a pessoa de fora precisa só do nome.
+*Modelos e regras:* o Cenáculo nasce com as seções do quadrante oficial (Orientador; Equipe de Serviço; Equipe II – Equipe de Contato; Equipe III – Equipe de Intercessão; os 6 grupos de Nossa Senhora), tudo fixo: só a cor da faixa muda; o Cenaculão nasce com Orientador, Conselho Gestor, Assistentes e Serviçais, e os grupos se criam na hora. Colunas por tipo (Cenáculo: nome, telefone, cidade, e-mail, aniversário; Cenaculão: nome, telefone, aniversário, Cenáculo feito). Cor só em #rrggbb; nome de seção e função com limites; a pessoa de fora precisa só do nome.
 
 *Com banco:* criar recusa evento inexistente, Kids e repetido (**dois cliques criam um quadrante só**); o membro pode servir em várias seções, mas não duas vezes na mesma; o inscrito precisa ser do **mesmo evento** e aparece uma vez só no quadrante; os dados exibidos vêm sempre do cadastro (editar o membro reflete no quadrante); o número do Cenáculo do inscrito sai da ficha ("Fez o 82º" → 82); membro e inscrito só mudam de função (dados se editam na ficha); remover da lista **não apaga o cadastro**; apagar o membro ou a inscrição tira a pessoa do quadrante; excluir o evento apaga o quadrante.
 
@@ -465,7 +465,25 @@ O quadrante é a lista de quem serve e de quem faz o retiro, em seções com fai
 
 *Permissões:* os três cargos usam; um teste de código confere que **toda** ação de quadrantes começa com `exigirSessao()`. Sem login o painel responde "não encontrado".
 
-*No navegador* (`e2e/painel.spec.ts`): a coordenação cadastra um membro dentro do quadrante e o escolhe; a **secretaria** cria o quadrante do Cenáculo (22 seções), põe um membro com função (cidade e aniversário vêm do cadastro), um cursista em um grupo (some da lista depois), uma pessoa de fora, renomeia um grupo, recarrega e tudo continua lá, e tirar da lista não apaga o membro.
+*No navegador* (`e2e/painel.spec.ts`): a coordenação cadastra um membro dentro do quadrante e o escolhe; a **secretaria** cria o quadrante do Cenáculo (22 seções, com os grupos de Nossa Senhora fixos), põe um membro com função (cidade e aniversário vêm do cadastro), um cursista em um grupo (some da lista depois), uma pessoa de fora, renomeia um grupo, recarrega e tudo continua lá, e tirar da lista não apaga o membro.
+
+### 24. Exportar o quadrante: `lib/quadrante-export.test.ts` (14), `app/api/painelmmc/quadrantes/[eventoId]/[formato]/route.test.ts` (5, com banco) e o e2e dos quadrantes
+
+*Preparo:* colunas por modelo (Cenaculão: nome, telefone, aniversário, Cenáculo; Cenáculo: nome, telefone, cidade, e-mail, aniversário); nome em maiúsculas; aniversário dia/mês ("20/mai"); campo sem dado fica vazio; faixa em maiúsculas e grupo do retiro com "Grupo:" na frente (sem repetir se o nome já começa com Grupo); seções do mesmo bloco sob um título; página de grupos com "A combinar"/"A definir" quando falta dado; nome de arquivo sem acento; texto escuro sobre faixa clara (amarelo).
+
+*PDF:* arquivo válido, A4, com título; a página "Grupos – ANO" só entra se pedida; lista longa continua nas páginas seguintes (com a faixa repetida como "continuação"); letras que a fonte padrão não tem (emoji, outros alfabetos) e nomes enormes não derrubam a geração; logo inválido não derruba; quadrante vazio sai.
+
+*Excel:* aba do quadrante com as faixas na cor de cada seção e aba "Grupos ANO"; texto vindo do cadastro nunca vira fórmula.
+
+*A rota:* sem login 401; **admin, coordenação e secretaria** baixam; PDF baixa por padrão e abre no navegador com `?ver=1`; `?grupos=0` tira a página/aba de grupos; os coordenadores são os do **ano do evento**; evento sem quadrante, inexistente ou formato desconhecido dão 404. Nos testes de aparência, o PDF foi desenhado e conferido página por página contra as fotos do quadrante impresso.
+
+*Quadrante novo e coordenadores* (`lib/quadrantes.test.ts`): **qualquer** seção com o nome de um grupo pós-cenáculo (as do modelo e as criadas na hora, ex.: Gabaon, sem diferenciar acento ou caixa) nasce com os coordenadores do ano do evento; mudar a coordenação depois **não** altera o quadrante existente, mas o próximo já nasce com a nova.
+
+*No navegador:* os botões Ver PDF / Baixar PDF / Baixar Excel levam a arquivos de verdade, e desmarcar "Incluir a página Grupos" muda o link.
+
+## Dados de exemplo (`npm run seed:exemplo`)
+
+Popula o **banco local** (recusa qualquer banco que não seja localhost) para testar os quadrantes como se fossem reais. Separa quem é quem, como no sistema: **membros** são a equipe da comunidade (Conselho Gestor, assistentes, coordenadores, monitores) e **inscritos** são os cursistas, que vêm das inscrições do evento. Cria: os 6 grupos da página Sobre (completa dia/horário/local vazios) e os coordenadores de cada um no ano atual; o evento "Cenaculão (exemplo)" com os inscritos e o quadrante montado como o impresso; e o "Cenáculo (exemplo)", com cursistas de mentira e o quadrante já preenchido (padre, equipes, monitores dos grupos e cursistas nos 6 grupos de Nossa Senhora; Salve Maria e Marta e Maria já com os coordenadores). Pode rodar de novo sem duplicar nada; `npm run seed:exemplo -- --refazer` apaga e recria só os dois quadrantes de exemplo. Reconhece quem você já cadastrou pelo primeiro e último nome. Os dados pessoais ficam em `prisma/seed-dados/*.local.json`, que está no `.gitignore` (não vão para o repositório); os e-mails de exemplo usam o domínio `.teste`.
 
 ### Privacidade e consentimento (`lib/privacidade.test.ts`, `lib/inscricao.test.ts`, `app/api/inscricao/route.test.ts`, `app/inscricao/formularios.test.tsx`)
 

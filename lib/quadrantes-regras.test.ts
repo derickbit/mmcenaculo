@@ -18,13 +18,20 @@ describe("modelos", () => {
     const nomes = (bloco: string | null) => MODELO_CENACULO.filter((s) => s.bloco === bloco).map((s) => s.nome);
     expect(nomes(null)).toEqual(["Orientador Espiritual"]);
     expect(nomes("Equipe de Serviço")).toEqual(["Coordenação", "Cozinheira", "Externo", "Espirituais", "Serviçais"]);
-    expect(nomes("Equipe II – Contato")).toEqual(["Coordenação", "Sineteira", "Bem Estares", "Marta e Maria", "Salve Maria", "Secretaria", "Tesouraria", "Monitores"]);
-    expect(nomes("Equipe III – Intercessão")).toEqual(["Coordenação", "Intercessores"]);
-    expect(nomes("Grupos")).toHaveLength(6);
+    expect(nomes("Equipe II – Equipe de Contato")).toEqual(["Coordenação", "Sineteira", "Bem Estares", "Marta e Maria", "Salve Maria", "Secretaria", "Tesouraria", "Monitores"]);
+    expect(nomes("Equipe III – Equipe de Intercessão")).toEqual(["Coordenação", "Intercessores"]);
+    expect(nomes("Grupos")).toEqual([
+      "Grupo 1 – Nossa Senhora Rainha da Paz",
+      "Grupo 2 – Nossa Senhora do Perpétuo Socorro",
+      "Grupo 3 – Nossa Senhora da Luz",
+      "Grupo 4 – Nossa Senhora Imaculada Conceição",
+      "Grupo 5 – Nossa Senhora da Anunciação",
+      "Grupo 6 – Nossa Senhora de Lourdes",
+    ]);
   });
 
-  it("Cenáculo: só os 6 grupos do retiro podem ser renomeados e excluídos; o resto é fixo", () => {
-    for (const s of MODELO_CENACULO) expect(s.fixa, s.nome).toBe(s.tipo !== "GRUPO");
+  it("Cenáculo: tudo é padrão (nomes fixos, sem excluir); só a cor da faixa muda", () => {
+    for (const s of MODELO_CENACULO) expect(s.fixa, s.nome).toBe(true);
   });
 
   it("Cenaculão: só o básico; os grupos são criados na hora", () => {

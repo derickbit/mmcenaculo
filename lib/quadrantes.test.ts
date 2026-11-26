@@ -51,7 +51,7 @@ describe.skipIf(!urlTeste)("quadrantes (banco de testes)", () => {
       const { visto } = await comQuadrante("CENACULO");
       expect(visto.tipo).toBe("CENACULO");
       expect(visto.secoes.map((s) => s.nome)).toEqual(MODELO_CENACULO.map((s) => s.nome));
-      expect(visto.secoes.filter((s) => s.bloco === "Equipe II – Contato")).toHaveLength(8);
+      expect(visto.secoes.filter((s) => s.bloco === "Equipe II – Equipe de Contato")).toHaveLength(8);
       expect(visto.secoes.every((s) => /^#[0-9a-f]{6}$/i.test(s.cor))).toBe(true);
       expect(visto.secoes.every((s) => s.linhas.length === 0)).toBe(true);
     });
@@ -74,6 +74,73 @@ describe.skipIf(!urlTeste)("quadrantes (banco de testes)", () => {
     });
   });
 
+  describe("coordenadores dos grupos pós-cenáculo", () => {
+    const novoGrupo = (nome: string) => prisma.grupo.create({ data: { nome: `${nome}` } });
+
+    // "Salve Maria" e "Marta e Maria" são nomes compartilhados com os testes de grupos (que recriam esses grupos): repete se houver corrida.
+    it("as seções com o nome de um grupo já nascem com os coordenadores dele no ANO do evento", { retry: 3 }, async () => {
+      const salve = await prisma.grupo.upsert({ where: { nome: "Salve Maria" }, update: {}, create: { nome: "Salve Maria" } });
+      const ana = await novoMembro("Coord Ana");
+      const bia = await novoMembro("Coord Bia");
+      const antiga = await novoMembro("Coord Antiga");
+      await prisma.coordenadorGrupo.createMany({
+        data: [
+          { grupoId: salve.id, membroId: bia.id, ano: 2027 },
+          { grupoId: salve.id, membroId: ana.id, ano: 2027 },
+          { grupoId: salve.id, membroId: antiga.id, ano: 2026 }, // outro ano: não entra
+        ],
+      });
+      try {
+        const evento = await novoEvento("CENACULO"); // começa em 2027
+        const r = await q.criarQuadrante(evento.id);
+        expect(r.ok).toBe(true);
+        const visto = (await q.obterQuadrante(evento.id))!;
+        const secao = visto.secoes.find((s) => s.nome === "Salve Maria")!;
+        expect(secao.linhas.map((l) => l.pessoa.nome)).toEqual([ana, bia].map((m) => m.nome).sort((x, y) => x.localeCompare(y, "pt-BR")));
+        expect(secao.linhas.every((l) => l.funcao === "Coordenação" && l.pessoa.origem === "MEMBRO")).toBe(true);
+        expect(visto.secoes.find((s) => s.nome === "Marta e Maria")!.linhas.length).toBe(
+          await prisma.coordenadorGrupo.count({ where: { ano: 2027, grupo: { nome: "Marta e Maria" } } })
+        );
+
+        // mudar a coordenação depois NÃO altera o quadrante que já existe...
+        await prisma.coordenadorGrupo.deleteMany({ where: { grupoId: salve.id, ano: 2027 } });
+        const depois = (await q.obterQuadrante(evento.id))!.secoes.find((s) => s.nome === "Salve Maria")!;
+        expect(depois.linhas).toHaveLength(2);
+
+        // ...mas um quadrante criado depois já nasce com a coordenação nova
+        await prisma.coordenadorGrupo.create({ data: { grupoId: salve.id, membroId: antiga.id, ano: 2027 } });
+        const outro = await novoEvento("CENACULO");
+        await q.criarQuadrante(outro.id);
+        const novo = (await q.obterQuadrante(outro.id))!.secoes.find((s) => s.nome === "Salve Maria")!;
+        expect(novo.linhas.map((l) => l.pessoa.nome)).toEqual([antiga.nome]);
+      } finally {
+        await prisma.coordenadorGrupo.deleteMany({ where: { grupoId: salve.id, ano: { in: [2026, 2027] }, membro: { nome: { startsWith: `M${sufixo}` } } } });
+      }
+    });
+
+    it("vale para QUALQUER grupo: uma seção criada na hora com o nome de um grupo (ex.: Gabaon) já vem com os coordenadores dele no ano do evento", async () => {
+      const grupo = await novoGrupo(`G${sufixo} Gabaon Extra`);
+      const x = await novoMembro("Coord X");
+      const y = await novoMembro("Coord Y");
+      await prisma.coordenadorGrupo.createMany({ data: [{ grupoId: grupo.id, membroId: x.id, ano: 2027 }, { grupoId: grupo.id, membroId: y.id, ano: 2027 }] });
+      const { id, evento } = await comQuadrante("CENACULAO"); // evento em 2027
+      // o nome é comparado sem acento nem caixa
+      expect((await q.adicionarSecao(id, { nome: `g${sufixo} GABAON  extra`, cor: "#15803d" })).ok).toBe(true);
+      const secao = (await q.obterQuadrante(evento.id))!.secoes.find((s) => s.nome.toLowerCase().includes("gabaon"))!;
+      expect(secao.linhas.map((l) => l.pessoa.nome).sort()).toEqual([x.nome, y.nome].sort());
+      expect(secao.linhas.every((l) => l.funcao === "Coordenação")).toBe(true);
+      // seção com nome que não é de grupo nenhum: vazia
+      await q.adicionarSecao(id, { nome: `Sem grupo ${sufixo}`, cor: "#15803d" });
+      expect((await q.obterQuadrante(evento.id))!.secoes.find((s) => s.nome.startsWith("Sem grupo"))!.linhas).toHaveLength(0);
+    });
+
+    it("no Cenaculão e em seções sem grupo com o mesmo nome, ninguém é pré-preenchido", async () => {
+      await novoGrupo(`G${sufixo} qualquer`);
+      const { visto } = await comQuadrante("CENACULAO");
+      expect(visto.secoes.every((s) => s.linhas.length === 0)).toBe(true);
+    });
+  });
+
   describe("seções", () => {
     it("adiciona um grupo com nome e cor, no fim; a cor inválida vira a padrão", async () => {
       const { id, secao, evento } = await comQuadrante("CENACULAO");
@@ -88,14 +155,20 @@ describe.skipIf(!urlTeste)("quadrantes (banco de testes)", () => {
       expect((await q.adicionarSecao(id, { nome: "  " })).ok).toBe(false);
     });
 
-    it("fixa: só muda a cor, o nome não; não se exclui. Grupo: renomeia, recolore e exclui", async () => {
+    it("fixa (inclusive os 6 grupos de Nossa Senhora do Cenáculo): só muda a cor, o nome não; não se exclui. Grupo criado na hora: renomeia, recolore e exclui", async () => {
       const { id, secao, evento } = await comQuadrante("CENACULO");
+      const nossaSenhora = secao("Grupo 1 – Nossa Senhora Rainha da Paz");
+      expect((await q.editarSecao(nossaSenhora.id, { nome: "Outro", cor: "#be123c" })).ok).toBe(true);
+      expect(await prisma.quadranteSecao.findUnique({ where: { id: nossaSenhora.id } })).toMatchObject({ nome: "Grupo 1 – Nossa Senhora Rainha da Paz", cor: "#be123c", fixa: true });
+      expect((await q.excluirSecao(nossaSenhora.id)).ok).toBe(false);
+
       const fixa = secao("Cozinheira");
       expect((await q.editarSecao(fixa.id, { nome: "Outro nome", cor: "#15803d" })).ok).toBe(true);
       expect(await prisma.quadranteSecao.findUnique({ where: { id: fixa.id } })).toMatchObject({ nome: "Cozinheira", cor: "#15803d" });
       expect(await q.excluirSecao(fixa.id)).toMatchObject({ ok: false, mensagem: expect.stringMatching(/modelo/) });
 
-      const grupo = secao("Grupo 1");
+      const criada = await q.adicionarSecao(id, { nome: "Nossa Senhora X", cor: "#15803d" });
+      const grupo = { id: criada.ok ? criada.id : "" };
       expect((await q.editarSecao(grupo.id, { nome: "Nossa Senhora Aparecida" })).ok).toBe(true);
       expect((await q.editarSecao(grupo.id, { cor: "javascript" })).ok).toBe(false);
       expect(await q.excluirSecao(grupo.id)).toEqual({ ok: true });
@@ -105,10 +178,11 @@ describe.skipIf(!urlTeste)("quadrantes (banco de testes)", () => {
     });
 
     it("excluir um grupo tira as pessoas dele da lista, mas não apaga os cadastros", async () => {
-      const { secao, evento } = await comQuadrante("CENACULO");
+      const { id, evento } = await comQuadrante("CENACULO");
       const m = await novoMembro("Fica");
       const i = await novaInscricao(evento.id, "Fica");
-      const grupo = secao("Grupo 2");
+      const criada = await q.adicionarSecao(id, { nome: "Grupo temporário", cor: "#15803d" });
+      const grupo = { id: criada.ok ? criada.id : "" };
       await q.adicionarMembro(grupo.id, m.id);
       await q.adicionarInscrito(grupo.id, i.id);
       await q.excluirSecao(grupo.id);

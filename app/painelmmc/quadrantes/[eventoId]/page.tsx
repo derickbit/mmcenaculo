@@ -5,6 +5,8 @@ import prisma from "@/lib/prisma";
 import { podeGerir } from "@/lib/papeis";
 import { listarCandidatos, obterQuadrante } from "@/lib/quadrantes";
 import { COLUNAS, ROTULO_COLUNA, ROTULO_TIPO } from "@/lib/quadrantes-regras";
+import { anoAtualNoBrasil } from "@/lib/grupos-regras";
+import Exportar from "../Exportar";
 import MontagemQuadrante from "../MontagemQuadrante";
 
 export const revalidate = 0;
@@ -29,6 +31,8 @@ export default async function QuadrantePage({ params }: { params: Promise<{ even
           da ficha deles (edite lá); quem é de fora do movimento se digita aqui.
         </p>
       </div>
+
+      <Exportar eventoId={quadrante.evento.id} ano={anoAtualNoBrasil(quadrante.evento.dataInicio)} />
 
       <MontagemQuadrante quadranteId={quadrante.id} tipo={quadrante.tipo} secoes={quadrante.secoes} membros={membros} inscritos={inscritos} podeCadastrarMembro={gere} gruposAtivos={gruposAtivos} />
     </div>

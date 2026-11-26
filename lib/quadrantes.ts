@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { anoAtualNoBrasil, chaveDoNome } from "@/lib/grupos-regras";
 import {
   corValida,
   ehTipoDeQuadrante,
@@ -27,17 +28,37 @@ const ehUnico = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestErro
 
 // ---------- criar ----------
 
+// Coordenadores de cada grupo pós-cenáculo no ano pedido, por nome do grupo (sem acento nem caixa), em ordem alfabética.
+async function coordenadoresDosGrupos(ano: number) {
+  const grupos = await prisma.grupo.findMany({
+    select: { nome: true, coordenadores: { where: { ano }, select: { membroId: true, membro: { select: { nome: true } } } } },
+  });
+  return new Map(grupos.map((g) => [chaveDoNome(g.nome), [...g.coordenadores].sort((a, b) => a.membro.nome.localeCompare(b.membro.nome, "pt-BR"))]));
+}
+
 export async function criarQuadrante(eventoId: string): Promise<Resultado<{ id: string }>> {
-  const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true, tipo: true, quadrante: { select: { id: true } } } });
+  const evento = await prisma.evento.findUnique({ where: { id: eventoId }, select: { id: true, tipo: true, dataInicio: true, quadrante: { select: { id: true } } } });
   if (!evento) return falha("Evento não encontrado.");
   if (!ehTipoDeQuadrante(evento.tipo)) return falha("Só Cenáculo e Cenaculão têm quadrante.");
   if (evento.quadrante) return falha("Este evento já tem quadrante.");
+  // Qualquer seção com o nome de um grupo pós-cenáculo (Salve Maria, Marta e Maria, Gabaon...) já nasce com os coordenadores daquele grupo
+  // no ANO do evento. É uma cópia feita agora: mudar a coordenação depois NÃO altera quadrantes que já existem.
+  const coordenadoresDe = await coordenadoresDosGrupos(anoAtualNoBrasil(evento.dataInicio));
   try {
     const q = await prisma.quadrante.create({
       data: {
         eventoId,
         tipo: evento.tipo,
-        secoes: { create: modeloDoTipo(evento.tipo).map((s, ordem) => ({ ...s, ordem })) },
+        secoes: {
+          create: modeloDoTipo(evento.tipo).map((s, ordem) => {
+            const coordenadores = coordenadoresDe.get(chaveDoNome(s.nome)) ?? [];
+            return {
+              ...s,
+              ordem,
+              linhas: { create: coordenadores.map((c, i) => ({ membroId: c.membroId, funcao: "Coordenação", ordem: i })) },
+            };
+          }),
+        },
       },
     });
     return { ok: true, id: q.id };
@@ -115,11 +136,22 @@ export async function adicionarSecao(quadranteId: string, entrada: { nome: unkno
   const nome = validarNomeSecao(entrada.nome);
   if (!nome.ok) return nome;
   const cor = typeof entrada.cor === "string" && corValida(entrada.cor) ? entrada.cor : COR_PADRAO;
-  const q = await prisma.quadrante.findUnique({ where: { id: quadranteId }, select: { id: true, tipo: true } });
+  const q = await prisma.quadrante.findUnique({ where: { id: quadranteId }, select: { id: true, tipo: true, evento: { select: { dataInicio: true } } } });
   if (!q) return falha("Quadrante não encontrado.");
   const ultima = await prisma.quadranteSecao.aggregate({ where: { quadranteId }, _max: { ordem: true } });
+  // uma seção nova com o nome de um grupo pós-cenáculo (ex.: "Gabaon") também já vem com os coordenadores dele no ano do evento
+  const coordenadores = (await coordenadoresDosGrupos(anoAtualNoBrasil(q.evento.dataInicio))).get(chaveDoNome(nome.valor)) ?? [];
   const secao = await prisma.quadranteSecao.create({
-    data: { quadranteId, nome: nome.valor, cor, tipo: "GRUPO" satisfies TipoSecao, fixa: false, bloco: q.tipo === "CENACULO" ? "Grupos" : null, ordem: (ultima._max.ordem ?? -1) + 1 },
+    data: {
+      quadranteId,
+      nome: nome.valor,
+      cor,
+      tipo: "GRUPO" satisfies TipoSecao,
+      fixa: false,
+      bloco: q.tipo === "CENACULO" ? "Grupos" : null,
+      ordem: (ultima._max.ordem ?? -1) + 1,
+      linhas: { create: coordenadores.map((co, i) => ({ membroId: co.membroId, funcao: "Coordenação", ordem: i })) },
+    },
   });
   return { ok: true, id: secao.id };
 }

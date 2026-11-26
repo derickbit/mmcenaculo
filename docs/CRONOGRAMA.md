@@ -1,6 +1,6 @@
 # Cronograma: quadrantes, fichas e contador
 
-Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · 🟨 em andamento · ✅ feito.
+Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · 🟨 em andamento · ✅ feito. **Os 7 passos estão feitos e testados no navegador.**
 
 ## Decisões já combinadas
 
@@ -44,13 +44,13 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 
 | # | Passo | Banco | Estado |
 |---|---|---|---|
-| 1 | **Contador de inscrições X/50** + editor de meta no painel | `Evento.metaInscritos` | 🟨 feito e testado (335 testes passam; páginas públicas conferidas); falta conferir o painel logado no navegador |
+| 1 | **Contador de inscrições X/50** + editor de meta no painel | `Evento.metaInscritos` | ✅ feito e testado |
 | 2 | **Papel SECRETARIA** (permissões por papel) | `Convite.papel` | ✅ feito e testado (corrigido: secretaria é o cargo mais restrito) |
-| 3 | **Editar fichas** (adulto e Kids) no painel | não | 🟨 feito e testado (429 testes + 25 e2e); falta você testar no navegador |
-| 4 | **Grupos pós-cenáculo** com coordenadores por ano; `Membro.grupo` vira relação (migrar valores atuais) | `Grupo`, `MembroGrupo`, `CoordenadorGrupo` | 🟨 feito e testado (501 testes + 26 e2e); falta você testar no navegador |
-| 5 | **Membros detalhados**: telefone, e-mail, cidade, nascimento (aniversário), instagram, nº do Cenáculo feito como número; editar na tela de frequência (dados e grupos) | colunas novas em `Membro`; `cenaculoFeito` vira número | 🟨 feito e testado (530 testes + 27 e2e); falta você testar no navegador |
-| 6 | **Sistema de quadrantes**: modelos Cenáculo e Cenaculão, montagem por seção, puxar inscritos e membros, linhas manuais | `Quadrante`, `QuadranteSecao`, `QuadranteLinha` | 🟨 feito e testado (583 testes + 29 e2e); falta você testar no navegador |
-| 7 | **Exportar o quadrante**: PDF com faixas coloridas e Excel formatado | não | ⬜ |
+| 3 | **Editar fichas** (adulto e Kids) no painel | não | ✅ feito e testado |
+| 4 | **Grupos pós-cenáculo** com coordenadores por ano; `Membro.grupo` vira relação (migrar valores atuais) | `Grupo`, `MembroGrupo`, `CoordenadorGrupo` | ✅ feito e testado |
+| 5 | **Membros detalhados**: telefone, e-mail, cidade, nascimento (aniversário), instagram, nº do Cenáculo feito como número; editar na tela de frequência (dados e grupos) | colunas novas em `Membro`; `cenaculoFeito` vira número | ✅ feito e testado |
+| 6 | **Sistema de quadrantes**: modelos Cenáculo e Cenaculão, montagem por seção, puxar inscritos e membros, linhas manuais | `Quadrante`, `QuadranteSecao`, `QuadranteLinha` | ✅ feito e testado |
+| 7 | **Exportar o quadrante**: PDF com faixas coloridas e Excel formatado | não (biblioteca `pdf-lib`) | ✅ feito e testado |
 
 Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 e do 6 porque a secretaria é o cargo que só enxerga fichas e quadrantes.
 
@@ -60,7 +60,8 @@ Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 e
 - Passo 4: ideia para depois, se ajudar na virada do ano: botão "copiar a coordenação do ano anterior" como ponto de partida.
 - Passo 5 (resolvido): a migration `5_membros_detalhes` converte o texto antigo de `cenaculoFeito` no primeiro número de até 3 dígitos que ele tiver ("83º Cenáculo" → 83); sem número, fica vazio. Antes de aplicar em produção, rode `npm run backup`.
 - Passo 5: só o nome é obrigatório; os membros antigos ficam sem os dados novos até alguém editar. A planilha de frequência traz também telefone, e-mail, cidade, data de nascimento e Instagram.
-- Passo 6: os 6 grupos do retiro do Cenáculo nascem como "Grupo 1" a "Grupo 6" (renomeáveis) porque os nomes de Nossa Senhora não estavam registrados. **Quais são os 6 nomes?** Dá para já nascerem com eles.
+- Passo 6/7 (decidido): as seções com o nome de um grupo pós-cenáculo (Salve Maria, Marta e Maria) **nascem com os coordenadores daquele grupo no ano do evento**, copiados na criação do quadrante: mudar a coordenação depois não altera quadrantes que já existem, só os criados dali em diante. A página "Grupos – ANO" do PDF/Excel lê os coordenadores **na hora de exportar** (do ano do evento). Se quiser que essa página também fique congelada, é uma mudança à parte.
+- Passo 6 (resolvido): o modelo do Cenáculo segue o quadrante oficial: blocos "Equipe de Serviço", "Equipe II – Equipe de Contato", "Equipe III – Equipe de Intercessão" e "Grupos" com os 6 grupos padrão (1 – Nossa Senhora Rainha da Paz, 2 – do Perpétuo Socorro, 3 – da Luz, 4 – Imaculada Conceição, 5 – da Anunciação, 6 – de Lourdes). Tudo fixo (só a cor da faixa muda); os monitores de cada edição entram como pessoas com a função "Monitor". No Cenaculão os grupos são criados na hora. Quadrantes de Cenáculo criados antes dessa mudança continuam como estavam.
 - Passo 6: o quadrante é sempre editável (não há "fechar"). A linha de uma pessoa de fora só se edita removendo e adicionando de novo na tela (o servidor já aceita editar).
 - Passo 6: o quadrante some junto com o evento e pelo `lgpd:limpar` 1 ano depois do fim do evento (guarda dados de gente de fora).
 - Passo 7 (a seguir): a página "GRUPOS – 2025" do PDF usa os coordenadores por ano (tabela do passo 4); a exportação decide se entra.

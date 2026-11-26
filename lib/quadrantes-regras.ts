@@ -36,6 +36,7 @@ export const corValida = (c: string) => /^#[0-9a-fA-F]{6}$/.test(c);
 export type ModeloSecao = { bloco: string | null; nome: string; tipo: TipoSecao; cor: string; fixa: boolean };
 
 const COR_ORIENTADOR = "#b45309";
+const COR_CINZA = "#4b5563"; // as faixas básicas do Cenaculão são cinza escuro, como no quadrante impresso
 const COR_SERVICO = "#1e3a8a";
 const COR_CONTATO = "#0f766e";
 const COR_INTERCESSAO = "#7c3aed";
@@ -43,20 +44,31 @@ const COR_INTERCESSAO = "#7c3aed";
 const secoes = (bloco: string | null, nomes: string[], cor: string, tipo: TipoSecao = "EQUIPE", fixa = true): ModeloSecao[] =>
   nomes.map((nome) => ({ bloco, nome, tipo, cor, fixa }));
 
-// Cenáculo: seções e nomes fixos; só os grupos do retiro (Grupo 1 a 6) podem ser renomeados, para a coordenação pôr o nome de cada um.
+// Os 6 grupos do retiro do Cenáculo, com o nome de Nossa Senhora de cada um (padrão em todas as edições).
+export const GRUPOS_DO_RETIRO = [
+  "Grupo 1 – Nossa Senhora Rainha da Paz",
+  "Grupo 2 – Nossa Senhora do Perpétuo Socorro",
+  "Grupo 3 – Nossa Senhora da Luz",
+  "Grupo 4 – Nossa Senhora Imaculada Conceição",
+  "Grupo 5 – Nossa Senhora da Anunciação",
+  "Grupo 6 – Nossa Senhora de Lourdes",
+] as const;
+
+// Cenáculo: seções, blocos e nomes iguais aos do quadrante oficial (nada se renomeia nem se exclui; a cor da faixa pode mudar).
+// Os monitores de cada grupo mudam a cada edição: entram como pessoas, com a função "Monitor".
 export const MODELO_CENACULO: ModeloSecao[] = [
   ...secoes(null, ["Orientador Espiritual"], COR_ORIENTADOR, "ORIENTADOR"),
   ...secoes("Equipe de Serviço", ["Coordenação", "Cozinheira", "Externo", "Espirituais", "Serviçais"], COR_SERVICO),
-  ...secoes("Equipe II – Contato", ["Coordenação", "Sineteira", "Bem Estares", "Marta e Maria", "Salve Maria", "Secretaria", "Tesouraria", "Monitores"], COR_CONTATO),
-  ...secoes("Equipe III – Intercessão", ["Coordenação", "Intercessores"], COR_INTERCESSAO),
-  ...[1, 2, 3, 4, 5, 6].map<ModeloSecao>((n) => ({ bloco: "Grupos", nome: `Grupo ${n}`, tipo: "GRUPO", cor: PALETA_CORES[(n + 3) % PALETA_CORES.length], fixa: false })),
+  ...secoes("Equipe II – Equipe de Contato", ["Coordenação", "Sineteira", "Bem Estares", "Marta e Maria", "Salve Maria", "Secretaria", "Tesouraria", "Monitores"], COR_CONTATO),
+  ...secoes("Equipe III – Equipe de Intercessão", ["Coordenação", "Intercessores"], COR_INTERCESSAO),
+  ...GRUPOS_DO_RETIRO.map<ModeloSecao>((nome, i) => ({ bloco: "Grupos", nome, tipo: "GRUPO", cor: PALETA_CORES[(i + 4) % PALETA_CORES.length], fixa: true })),
 ];
 
 // Cenaculão: só o básico; os grupos são criados na hora, com nome e cor digitados.
 export const MODELO_CENACULAO: ModeloSecao[] = [
-  ...secoes(null, ["Orientador Espiritual"], COR_ORIENTADOR, "ORIENTADOR"),
-  ...secoes(null, ["Conselho Gestor", "Assistentes"], COR_SERVICO),
-  ...secoes(null, ["Serviçais"], COR_CONTATO, "SERVICAIS"),
+  ...secoes(null, ["Orientador Espiritual"], COR_CINZA, "ORIENTADOR"),
+  ...secoes(null, ["Conselho Gestor", "Assistentes"], COR_CINZA),
+  ...secoes(null, ["Serviçais"], COR_CINZA, "SERVICAIS"),
 ];
 
 export const modeloDoTipo = (t: TipoQuadrante) => (t === "CENACULO" ? MODELO_CENACULO : MODELO_CENACULAO);
