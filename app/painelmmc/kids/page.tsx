@@ -1,5 +1,7 @@
 import prisma from "@/lib/prisma";
 import { exigirSessaoPagina } from "@/lib/auth";
+import { podeGerir } from "@/lib/papeis";
+import EditarFichaKids from "../EditarFichaKids";
 import { FAIXA_KIDS, PARENTESCO_ROTULOS, foraDaFaixaKids, idadeEm, type Parentesco } from "@/lib/kids";
 import FiltroEventos from "../FiltroEventos";
 import GerenciadorNotas from "../GerenciadorNotas";
@@ -11,7 +13,8 @@ export const revalidate = 0;
 
 export default async function KidsPage({ searchParams }: { searchParams: Promise<{ eventoId?: string }> }) {
   // Esta página mostra dados de crianças: confere o login aqui também, sem depender só do proxy.
-  await exigirSessaoPagina();
+  const sessao = await exigirSessaoPagina();
+  const gere = podeGerir(sessao.papel); // excluir e escrever notas; editar a ficha vale para os três cargos
 
   const { eventoId = "" } = await searchParams;
 
@@ -119,12 +122,15 @@ export default async function KidsPage({ searchParams }: { searchParams: Promise
 
                     <td className="block md:table-cell px-4 py-3 md:p-4 align-top md:w-1/4">
                       <div className="flex flex-col gap-2">
-                        <GerenciadorNotas inscricaoId={i.id} observacoes={i.observacoes} tipo="KIDS" />
-                        <BotaoDeletar
-                          id={i.id}
-                          action={excluirInscricaoKids}
-                          aviso={`Excluir permanentemente a inscrição de ${i.criancaNome} (responsável: ${i.responsavelNome})? Os dados e as notas serão apagados.`}
-                        />
+                        <GerenciadorNotas inscricaoId={i.id} observacoes={i.observacoes} tipo="KIDS" podeEscrever={gere} />
+                        <EditarFichaKids ficha={i} />
+                        {gere && (
+                          <BotaoDeletar
+                            id={i.id}
+                            action={excluirInscricaoKids}
+                            aviso={`Excluir permanentemente a inscrição de ${i.criancaNome} (responsável: ${i.responsavelNome})? Os dados e as notas serão apagados.`}
+                          />
+                        )}
                       </div>
                     </td>
                   </tr>

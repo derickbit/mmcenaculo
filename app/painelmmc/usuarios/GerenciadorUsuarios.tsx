@@ -134,7 +134,7 @@ export default function GerenciadorUsuarios({ usuarios, convites }: { usuarios: 
       <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
         <h2 className="text-xl font-bold text-gray-800">Convidar uma pessoa</h2>
         <p className="text-sm text-gray-600 mt-1">
-          Escolha o usuário que ela vai ter. Ao abrir o link, ela só define a senha. O convite vale 48 horas. A coordenação acompanha as inscrições; a secretaria também edita fichas e monta quadrantes.
+          Escolha o usuário que ela vai ter. Ao abrir o link, ela só define a senha. O convite vale 48 horas. A coordenação acessa tudo, menos usuários; a secretaria só vê e edita fichas, vê a lista de espera e usa os quadrantes.
         </p>
         <form onSubmit={aoGerarConvite} className="mt-4 flex flex-col sm:flex-row gap-3 sm:items-start">
           <div className="flex-1">

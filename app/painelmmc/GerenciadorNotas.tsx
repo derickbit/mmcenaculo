@@ -11,7 +11,18 @@ type Observacao = {
   usuario: { nome: string };
 };
 
-export default function GerenciadorNotas({ inscricaoId, observacoes, tipo = "ADULTO" }: { inscricaoId: string, observacoes: Observacao[], tipo?: "ADULTO" | "KIDS" }) {
+export default function GerenciadorNotas({
+  inscricaoId,
+  observacoes,
+  tipo = "ADULTO",
+  podeEscrever = false,
+}: {
+  inscricaoId: string;
+  observacoes: Observacao[];
+  tipo?: "ADULTO" | "KIDS";
+  // Admin e coordenação escrevem notas; a secretaria só lê (o servidor confere de novo).
+  podeEscrever?: boolean;
+}) {
   const [aberto, setAberto] = useState(false);
   const [carregando, setCarregando] = useState(false);
 
@@ -55,7 +66,8 @@ export default function GerenciadorNotas({ inscricaoId, observacoes, tipo = "ADU
             )}
           </div>
 
-          {/* Formulário para Nova Nota */}
+          {/* Formulário para Nova Nota (só para quem gere) */}
+          {podeEscrever && (
           <form action={handleSalvar} className="flex gap-2">
             <input 
               type="text" 
@@ -72,6 +84,7 @@ export default function GerenciadorNotas({ inscricaoId, observacoes, tipo = "ADU
               +
             </button>
           </form>
+          )}
         </div>
       )}
     </div>

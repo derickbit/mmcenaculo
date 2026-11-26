@@ -1,10 +1,16 @@
 // Os cargos das contas do painel e o que cada um pode fazer. Sem banco, para ser fácil de testar e de usar no navegador.
 //
-// ADMIN       gere as contas (convites, cargos, senhas) e pode tudo o que a secretaria pode.
-// SECRETARIA  edita as fichas dos inscritos e monta os quadrantes, além de tudo o que a coordenação faz.
-// COORDENACAO acompanha as inscrições, eventos, frequência e galeria (como sempre fez).
+// ADMIN       tudo, inclusive criar e editar as contas (convites, cargos, senhas).
+// COORDENACAO tudo, menos criar e editar contas.
+// SECRETARIA  só ver e editar as fichas dos inscritos (adulto e Kids), ver a lista de espera e usar os quadrantes.
+//             Não exclui nada, não escreve notas internas, e não acessa eventos, galeria nem frequência.
+//
+// Na prática são três áreas:
+//   fichas, lista de espera (só ver) e quadrantes ... os três cargos (basta estar logado)
+//   gestão do painel ................................ ADMIN e COORDENACAO (podeGerir)
+//   usuários ........................................ só ADMIN
 
-export const PAPEIS = ["ADMIN", "SECRETARIA", "COORDENACAO"] as const;
+export const PAPEIS = ["ADMIN", "COORDENACAO", "SECRETARIA"] as const;
 export type Papel = (typeof PAPEIS)[number];
 
 // Cargos que um convite pode criar e que o admin pode atribuir. ADMIN fica de fora: só nasce pelo script do primeiro admin.
@@ -17,16 +23,17 @@ export function ehPapelDeConta(valor: unknown): valor is PapelDeConta {
 
 export const ROTULO_PAPEL: Record<Papel, string> = {
   ADMIN: "Administrador",
-  SECRETARIA: "Secretaria",
   COORDENACAO: "Coordenação",
+  SECRETARIA: "Secretaria",
 };
 
-// Cargo desconhecido (por exemplo, um valor antigo no banco) é tratado como o de menos poder, a coordenação.
+// Cargo desconhecido (por exemplo, um valor antigo no banco) mostra o de menos poder, a secretaria.
 export function rotuloDoPapel(papel: string | null | undefined): string {
-  return ROTULO_PAPEL[(papel as Papel) ?? "COORDENACAO"] ?? ROTULO_PAPEL.COORDENACAO;
+  return ROTULO_PAPEL[(papel as Papel) ?? "SECRETARIA"] ?? ROTULO_PAPEL.SECRETARIA;
 }
 
-// Quem pode editar as fichas dos inscritos e montar os quadrantes.
-export function podeEditarFichas(papel: string | null | undefined): boolean {
-  return papel === "ADMIN" || papel === "SECRETARIA";
+// Gestão do painel: eventos, galeria, frequência, excluir fichas, escrever notas, lista de espera (excluir) e a planilha de frequência.
+// Cargo desconhecido NÃO gere nada (a regra é liberar só quem está na lista).
+export function podeGerir(papel: string | null | undefined): boolean {
+  return papel === "ADMIN" || papel === "COORDENACAO";
 }

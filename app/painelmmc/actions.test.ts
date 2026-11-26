@@ -18,6 +18,11 @@ vi.mock("@/lib/auth", () => ({
     if (!sessao.sub) throw new Error("Não autorizado");
     return { sub: sessao.sub, exp: 0 };
   },
+  // notas e exclusões pedem gestão (admin ou coordenação); aqui quem está logado conta como gestão (a regra do cargo é testada em editar-fichas.test.ts)
+  exigirGestao: async () => {
+    if (!sessao.sub) throw new Error("Não autorizado");
+    return { sub: sessao.sub, exp: 0 };
+  },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 

@@ -11,7 +11,7 @@ if (urlTeste && !new URL(urlTeste).pathname.slice(1).endsWith("_test")) {
 }
 
 // A leitura da sessão do Next não existe fora do servidor: aqui escolhemos quem está logado em cada teste.
-type SessaoDeTeste = { sub: string; exp: number } | null;
+type SessaoDeTeste = { sub: string; exp: number; papel?: string } | null;
 const { login } = vi.hoisted(() => ({ login: { atual: null as SessaoDeTeste } }));
 vi.mock("@/lib/auth", () => ({ lerSessao: async () => login.atual }));
 
@@ -25,8 +25,9 @@ describe.skipIf(!urlTeste)("exportação de planilhas (banco de testes)", () => 
   let eventoKidsId: string;
   const eventos: string[] = [];
 
-  const logado = () => {
-    login.atual = { sub: `teste-${sufixo}`, exp: 9_999_999_999 };
+  // `null` = conta sem cargo na sessão (para provar que ninguém ganha acesso por um cargo ausente)
+  const logado = (papel: string | null = "COORDENACAO") => {
+    login.atual = { sub: `teste-${sufixo}`, exp: 9_999_999_999, papel: papel ?? undefined };
   };
   const baixar = (tipo: string, consulta = "") =>
     GET(new Request(`http://localhost/api/painelmmc/exportar/${tipo}${consulta}`), { params: Promise.resolve({ tipo }) });
@@ -180,6 +181,31 @@ describe.skipIf(!urlTeste)("exportação de planilhas (banco de testes)", () => 
       const textos = (await abrir(resposta))["xl/sharedStrings.xml"];
       expect(textos).toContain(`Ana Membro ${sufixo}`);
       expect(textos).not.toContain(`Davi Membro ${sufixo}`);
+    });
+  });
+
+  describe("por cargo", () => {
+    it("a secretaria baixa as planilhas de inscritos e de Kids", async () => {
+      logado("SECRETARIA");
+      for (const tipo of ["inscritos", "kids"]) {
+        const resposta = await baixar(tipo);
+        expect(resposta.status, tipo).toBe(200);
+      }
+    });
+
+    it("a planilha de frequência é barrada (403) para a secretaria e para um cargo desconhecido", async () => {
+      for (const papel of ["SECRETARIA", "OUTRO", null]) {
+        logado(papel);
+        const resposta = await baixar("frequencia");
+        expect(resposta.status, String(papel)).toBe(403);
+      }
+    });
+
+    it("admin e coordenação baixam a de frequência", async () => {
+      for (const papel of ["ADMIN", "COORDENACAO"]) {
+        logado(papel);
+        expect((await baixar("frequencia")).status, papel).toBe(200);
+      }
     });
   });
 

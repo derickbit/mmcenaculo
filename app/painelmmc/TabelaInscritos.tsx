@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import ModalDetalhes from "./ModalDetalhes";
+import EditarFichaAdulto from "./EditarFichaAdulto";
 import GerenciadorNotas from "./GerenciadorNotas";
 import BotaoDeletar from "./BotaoDeletar";
 import type { InscricaoAdmin } from "./tipos";
@@ -11,7 +12,17 @@ const SO_DIGITOS = /\D/g;
 
 type Ordem = "RECENTES" | "ANTIGAS" | "A_Z" | "Z_A";
 
-export default function TabelaInscritos({ inscricoes, excluirInscricao }: { inscricoes: InscricaoAdmin[], excluirInscricao: (formData: FormData) => void }) {
+export default function TabelaInscritos({
+  inscricoes,
+  excluirInscricao,
+  podeGerir = false,
+}: {
+  inscricoes: InscricaoAdmin[];
+  excluirInscricao: (formData: FormData) => void;
+  // Os três cargos veem e editam as fichas. Excluir e escrever notas são de admin e coordenação: para a secretaria esses
+  // controles nem aparecem (e o servidor barra de qualquer jeito).
+  podeGerir?: boolean;
+}) {
   const [buscaNome, setBuscaNome] = useState("");
   const [filtroParoquia, setFiltroParoquia] = useState("");
   // 🔴 AGORA O PADRÃO É POR DATA MAIS RECENTE
@@ -111,7 +122,10 @@ export default function TabelaInscritos({ inscricoes, excluirInscricao }: { insc
                     <div className="text-xs text-gray-400 mt-2 mb-2">
                       {idadeEm(new Date(inscricao.dataNascimento), new Date(inscricao.evento.dataInicio))} anos no evento · nasc. {new Date(inscricao.dataNascimento).toLocaleDateString("pt-BR", { timeZone: "UTC" })}
                     </div>
-                    <ModalDetalhes inscricao={inscricao} />
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <ModalDetalhes inscricao={inscricao} />
+                      <EditarFichaAdulto ficha={inscricao} />
+                    </div>
                   </td>
                   <td className="block md:table-cell px-4 py-3 md:p-4 align-top md:w-1/6">
                     <div className="font-bold text-cenaculo-blue text-sm">{inscricao.evento.nome}</div>
@@ -131,12 +145,14 @@ export default function TabelaInscritos({ inscricoes, excluirInscricao }: { insc
                   </td>
 <td className="block md:table-cell px-4 py-3 md:p-4 align-top md:w-1/4">
                     <div className="flex flex-col gap-2">
-                      <GerenciadorNotas inscricaoId={inscricao.id} observacoes={inscricao.observacoes} />
-                      <BotaoDeletar 
-                        id={inscricao.id} 
-                        action={excluirInscricao} 
-                        aviso={`Tem certeza que deseja excluir permanentemente a inscrição de ${inscricao.nomeCompleto}?`}
-                      />
+                      <GerenciadorNotas inscricaoId={inscricao.id} observacoes={inscricao.observacoes} podeEscrever={podeGerir} />
+                      {podeGerir && (
+                        <BotaoDeletar 
+                          id={inscricao.id} 
+                          action={excluirInscricao} 
+                          aviso={`Tem certeza que deseja excluir permanentemente a inscrição de ${inscricao.nomeCompleto}?`}
+                        />
+                      )}
                     </div>
                   </td>
                   

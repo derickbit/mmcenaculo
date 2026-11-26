@@ -39,6 +39,11 @@ export async function resetar(): Promise<Cenario> {
   return { adultoId, kidsId };
 }
 
+// Cria uma conta do painel direto no banco (para testar o que cada cargo enxerga sem passar pelo convite).
+export async function criarConta(nome: string, senha: string, papel: "COORDENACAO" | "SECRETARIA" | "ADMIN") {
+  await consulta(`INSERT INTO "Usuario" (id, nome, senha, papel) VALUES ($1, $2, $3, $4)`, [randomUUID(), nome, await bcrypt.hash(senha, 4), papel]);
+}
+
 // Fecha ou reabre as inscrições dos eventos do cenário (para testar a lista de espera, que só aparece sem evento aberto).
 export async function definirStatusDosEventos(status: "ABERTO" | "FECHADO") {
   await consulta(`UPDATE "Evento" SET status = $1`, [status]);

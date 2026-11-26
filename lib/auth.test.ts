@@ -142,37 +142,52 @@ describe.skipIf(!urlTeste)("sessão conferida no banco (banco de testes)", () =>
       await expect(auth.exigirAdmin()).rejects.toThrow("Não autorizado");
     });
 
-    it("exigirSecretaria e exigirSecretariaPagina deixam passar ADMIN e SECRETARIA e barram a COORDENACAO", async () => {
-      for (const papel of ["ADMIN", "SECRETARIA"]) {
+    it("exigirGestao e exigirGestaoPagina deixam passar ADMIN e COORDENACAO e barram a SECRETARIA", async () => {
+      for (const papel of ["ADMIN", "COORDENACAO"]) {
         await entrarComo((await novaConta({ papel })).id);
-        expect((await auth.exigirSecretaria()).papel).toBe(papel);
-        expect((await auth.exigirSecretariaPagina()).papel).toBe(papel);
+        expect((await auth.exigirGestao()).papel).toBe(papel);
+        expect((await auth.exigirGestaoPagina()).papel).toBe(papel);
       }
 
-      await entrarComo((await novaConta({ papel: "COORDENACAO" })).id);
-      await expect(auth.exigirSecretaria()).rejects.toThrow("Não autorizado");
-      await expect(auth.exigirSecretariaPagina()).rejects.toThrow("REDIRECT:/painelmmc");
-    });
-
-    it("sem login, as exigências de secretaria barram (ação) e levam ao login (página)", async () => {
-      navegador.cookie = undefined;
-      await expect(auth.exigirSecretaria()).rejects.toThrow("Não autorizado");
-      await expect(auth.exigirSecretariaPagina()).rejects.toThrow("REDIRECT:/painelmmc/login");
-    });
-
-    it("a secretaria NÃO passa pelas exigências de ADMIN (gestão de contas)", async () => {
       await entrarComo((await novaConta({ papel: "SECRETARIA" })).id);
-      await expect(auth.exigirAdmin()).rejects.toThrow("Não autorizado");
-      await expect(auth.exigirAdminPagina()).rejects.toThrow("REDIRECT:/painelmmc");
+      await expect(auth.exigirGestao()).rejects.toThrow("Não autorizado");
+      await expect(auth.exigirGestaoPagina()).rejects.toThrow("REDIRECT:/painelmmc");
+    });
+
+    it("um cargo desconhecido no banco também não gere nada (só passa quem está na lista)", async () => {
+      await entrarComo((await novaConta({ papel: "OUTRO" })).id);
+      await expect(auth.exigirGestao()).rejects.toThrow("Não autorizado");
+      await expect(auth.exigirGestaoPagina()).rejects.toThrow("REDIRECT:/painelmmc");
+    });
+
+    it("sem login, as exigências de gestão barram (ação) e levam ao login (página)", async () => {
+      navegador.cookie = undefined;
+      await expect(auth.exigirGestao()).rejects.toThrow("Não autorizado");
+      await expect(auth.exigirGestaoPagina()).rejects.toThrow("REDIRECT:/painelmmc/login");
+    });
+
+    it("exigirSessao deixa passar os três cargos (editar fichas e usar quadrantes só pedem estar logado)", async () => {
+      for (const papel of ["ADMIN", "COORDENACAO", "SECRETARIA"]) {
+        await entrarComo((await novaConta({ papel })).id);
+        expect((await auth.exigirSessao()).papel).toBe(papel);
+      }
+    });
+
+    it("nem a secretaria nem a coordenação passam pelas exigências de ADMIN (gestão de contas)", async () => {
+      for (const papel of ["SECRETARIA", "COORDENACAO"]) {
+        await entrarComo((await novaConta({ papel })).id);
+        await expect(auth.exigirAdmin()).rejects.toThrow("Não autorizado");
+        await expect(auth.exigirAdminPagina()).rejects.toThrow("REDIRECT:/painelmmc");
+      }
     });
 
     it("trocar o cargo vale na hora, com a mesma sessão aberta", async () => {
-      const conta = await novaConta({ papel: "COORDENACAO" });
+      const conta = await novaConta({ papel: "SECRETARIA" });
       await entrarComo(conta.id);
-      await expect(auth.exigirSecretaria()).rejects.toThrow("Não autorizado");
+      await expect(auth.exigirGestao()).rejects.toThrow("Não autorizado");
 
-      await prisma.usuario.update({ where: { id: conta.id }, data: { papel: "SECRETARIA" } });
-      expect((await auth.exigirSecretaria()).papel).toBe("SECRETARIA");
+      await prisma.usuario.update({ where: { id: conta.id }, data: { papel: "COORDENACAO" } });
+      expect((await auth.exigirGestao()).papel).toBe("COORDENACAO");
     });
 
     it("exigirAdminPagina leva a coordenação de volta ao painel e quem não entrou ao login", async () => {

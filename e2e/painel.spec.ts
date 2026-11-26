@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { ADMIN } from "./ambiente";
-import { criarInscricaoAdulto, resetar, type Cenario } from "./banco";
+import { consulta, criarConta, criarInscricaoAdulto, resetar, type Cenario } from "./banco";
 
 // O painel da coordenação, como uma pessoa usa: painel escondido sem login, entrar, ver as inscrições, baixar a planilha,
 // convidar uma conta nova e conferir que a coordenação não enxerga a gestão de usuários.
@@ -122,4 +122,93 @@ test("convite: o admin gera o link, a pessoa cria a conta e a coordenação não
 
   await contexto.close();
   await outra.close();
+});
+
+test("cargos: a secretaria só mexe em fichas (edita e lê notas); a coordenação gere tudo, menos usuários", async ({ page, browser }) => {
+  await criarConta("coord-fichas", "senha-da-coord-123", "COORDENACAO");
+
+  // o admin convida com o cargo Secretaria
+  await entrar(page, ADMIN.nome, ADMIN.senha);
+  await expect(page).toHaveURL(/\/painelmmc$/);
+  await page.goto("/painelmmc/usuarios");
+  await page.getByPlaceholder("ex.: mateus").fill("sec-e2e");
+  await page.getByLabel("Cargo", { exact: true }).selectOption("SECRETARIA");
+  await page.getByRole("button", { name: "Gerar convite" }).click();
+  const link = await page.getByLabel("Link", { exact: true }).inputValue();
+  await expect(page.getByRole("row", { name: /sec-e2e/ })).toContainText("Nova conta (Secretaria)");
+
+  // a secretaria aceita o convite e entra
+  const contextoSec = await browser.newContext({ baseURL: new URL(link).origin });
+  const sec = await contextoSec.newPage();
+  await sec.goto(link);
+  await sec.locator('input[name="senha"]').fill("senha-da-sec-123");
+  await sec.locator('input[name="confirmacao"]').fill("senha-da-sec-123");
+  await sec.getByRole("button", { name: "Criar conta e entrar" }).click();
+  await expect(sec).toHaveURL(/\/painelmmc$/);
+  await expect(sec.getByText("sec-e2e · Secretaria")).toBeVisible();
+
+  // o menu dela tem só o que ela pode usar
+  for (const item of ["Inscrições", "Inscrições Kids", "Lista de Espera"]) await expect(sec.getByRole("link", { name: item, exact: true })).toBeVisible();
+  for (const item of ["Gerenciar Eventos", "Galeria de Fotos", "Frequência e Presença", "Usuários"]) await expect(sec.getByRole("link", { name: item })).toHaveCount(0);
+
+  // digitar o endereço das áreas de gestão não adianta: volta para as inscrições
+  for (const caminho of ["/painelmmc/eventos", "/painelmmc/galeria", "/painelmmc/frequencia", "/painelmmc/usuarios"]) {
+    await sec.goto(caminho);
+    await expect(sec, caminho).toHaveURL(/\/painelmmc$/);
+  }
+  // planilha de inscritos ela baixa; a de frequência é barrada
+  expect((await sec.request.get("/api/painelmmc/exportar/inscritos")).status()).toBe(200);
+  expect((await sec.request.get("/api/painelmmc/exportar/frequencia")).status()).toBe(403);
+
+  // sem Excluir na ficha; edita a ficha da Maria
+  const linha = sec.getByRole("row", { name: /Maria Painel/ });
+  await expect(linha.getByRole("button", { name: "Excluir" })).toHaveCount(0);
+  await linha.getByRole("button", { name: "Editar ficha" }).click();
+  const janela = sec.getByRole("dialog", { name: "Editar ficha de inscrição" });
+  await expect(janela.getByLabel("Nome completo")).toHaveValue("Maria Painel");
+  await janela.getByLabel("Cidade").fill("Capão do Leão");
+  await janela.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(janela).toBeHidden();
+  await expect(sec.getByRole("row", { name: /Maria Painel/ })).toContainText("Capão do Leão");
+
+  // a nota automática registra o campo (sem o valor) e quem editou; ela LÊ a nota mas não tem campo para escrever
+  await sec.getByRole("row", { name: /Maria Painel/ }).getByRole("button", { name: /Notas Internas/ }).click();
+  await expect(sec.getByText("Ficha editada: Cidade.")).toBeVisible();
+  await expect(sec.getByText(/Por sec-e2e/)).toBeVisible();
+  await expect(sec.getByPlaceholder("Adicionar observação...")).toHaveCount(0);
+  const notas = await consulta<{ texto: string }>(`SELECT texto FROM "Observacao" WHERE texto LIKE 'Ficha editada%'`);
+  expect(notas.map((n) => n.texto)).toEqual(["Ficha editada: Cidade."]);
+
+  // dado inválido: o aviso aparece ao lado do campo e a janela continua aberta
+  await sec.getByRole("row", { name: /Maria Painel/ }).getByRole("button", { name: "Editar ficha" }).click();
+  const janela2 = sec.getByRole("dialog", { name: "Editar ficha de inscrição" });
+  await janela2.getByLabel("Telefone").fill("12");
+  await janela2.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(janela2.getByText(/Telefone inválido/)).toBeVisible();
+  await janela2.getByRole("button", { name: "Cancelar" }).click();
+
+  // a coordenação: vê tudo, edita, escreve nota e exclui; só não tem Usuários
+  const contextoCoord = await browser.newContext({ baseURL: new URL(link).origin });
+  const coord = await contextoCoord.newPage();
+  await entrar(coord, "coord-fichas", "senha-da-coord-123");
+  await expect(coord).toHaveURL(/\/painelmmc$/);
+  await expect(coord.getByText("coord-fichas · Coordenação")).toBeVisible();
+  for (const item of ["Gerenciar Eventos", "Galeria de Fotos", "Frequência e Presença", "Lista de Espera"]) await expect(coord.getByRole("link", { name: item })).toBeVisible();
+  await expect(coord.getByRole("link", { name: "Usuários" })).toHaveCount(0);
+
+  const linhaCoord = coord.getByRole("row", { name: /Maria Painel/ });
+  await expect(linhaCoord).toContainText("Capão do Leão");
+  await expect(linhaCoord.getByRole("button", { name: "Editar ficha" })).toBeVisible();
+  await expect(linhaCoord.getByRole("button", { name: "Excluir" })).toBeVisible();
+  await linhaCoord.getByRole("button", { name: /Notas Internas/ }).click();
+  await expect(coord.getByPlaceholder("Adicionar observação...")).toBeVisible();
+
+  expect((await coord.goto("/painelmmc/eventos"))?.status()).toBe(200);
+  await expect(coord).toHaveURL(/\/painelmmc\/eventos$/);
+  expect((await coord.request.get("/api/painelmmc/exportar/frequencia")).status()).toBe(200);
+  await coord.goto("/painelmmc/usuarios");
+  await expect(coord).toHaveURL(/\/painelmmc$/);
+
+  await contextoSec.close();
+  await contextoCoord.close();
 });

@@ -285,12 +285,17 @@ O cookie de login (a "sessão") guarda o **identificador da conta**, o momento e
   não herda a sessão dele.
 - `exigirSessao` barra quem não entrou e conta desativada.
 - **Só o ADMIN:** `exigirAdmin` (ações) barra a coordenação; `exigirAdminPagina` leva a coordenação de volta ao painel e quem não entrou
-  ao login. A **secretaria também não passa** por essas exigências (não gere contas).
-- **Secretaria:** `exigirSecretaria` e `exigirSecretariaPagina` deixam passar ADMIN e SECRETARIA e barram a COORDENACAO (ação lança
-  "Não autorizado"; página volta ao painel; sem login vai ao login). Trocar o cargo de uma conta vale **na hora**, com a mesma sessão aberta.
-- **Cargos** (`lib/papeis.test.ts`, sem banco): só ADMIN e SECRETARIA editam fichas; só COORDENACAO e SECRETARIA podem ser dadas a uma conta.
+  ao login. Nem a **coordenação** nem a **secretaria** passam por essas exigências (só o admin gere contas).
+- **Gestão:** `exigirGestao` (ações) e `exigirGestaoPagina` (páginas) deixam passar ADMIN e COORDENACAO e barram a SECRETARIA (a ação lança
+  "Não autorizado"; a página volta às inscrições; sem login vai ao login). **Um cargo desconhecido no banco também não gere nada.**
+  `exigirSessao` deixa passar os três cargos (editar fichas e usar quadrantes só pedem estar logado). Trocar o cargo de uma conta vale
+  **na hora**, com a mesma sessão aberta.
+- **Cargos** (`lib/papeis.test.ts`, sem banco): só ADMIN e COORDENACAO gerem; só COORDENACAO e SECRETARIA podem ser dadas a uma conta.
   Em `lib/usuarios.test.ts`: trocar coordenação ↔ secretaria mantém a senha e a sessão; nunca promove a ADMIN; não rebaixa o administrador.
   Em `actions.test.ts`: sem login ou como coordenação, nem convidar com cargo nem trocar cargo funcionam.
+- **Guarda do código** (`app/painelmmc/protecao.test.ts`): eventos, galeria e frequência (página **e** ações) usam a exigência de gestão e nenhuma
+  ficou só com `exigirSessao`; excluir ficha e lista de espera, notas e excluir Kids também; editar ficha pede só estar logado. Se alguém trocar
+  por uma exigência mais fraca, o teste quebra.
 
 ### 16. Painel escondido: `proxy.test.ts` (5 testes, sem banco)
 
@@ -374,6 +379,37 @@ testes já tem administradores criados por eles, e o que se testa aqui é a regr
 temporário: responder "não" na confirmação não muda nada; senhas diferentes ou curtas são recusadas; criar funciona; o **segundo admin é
 recusado**; redefinir funciona. Depois, com o site compilado, a senha nova entra, a antiga não, e a tela de gestão de usuários abre para
 esse administrador. O script mostra qual banco vai mexer e pede confirmação antes.
+
+### 20. Edição de fichas: `lib/fichas.test.ts` (15, com banco), `app/painelmmc/editar-fichas.test.ts` (4, com banco), `app/painelmmc/EditarFicha.test.tsx` (17, de tela), `lib/fichas-form.test.ts` (6) e parte de `lib/inscricao.test.ts`
+
+Os três cargos (administrador, coordenação e secretaria) corrigem fichas de adulto e Kids pelo painel. As regras (em `lib/fichas.ts`) são conferidas contra o banco:
+
+- **Mesmas regras da inscrição pública** (`edicaoAdultoSchema` e `edicaoKidsSchema`): telefone, e-mail, data de nascimento, tamanhos. Kids continua
+  **rejeitando campo extra** e sobrenome da criança. A edição **não aceita evento nem consentimento** (mesmo que venham no pedido): a ficha fica no
+  mesmo evento e com o mesmo aceite (LGPD).
+- **Grava só o que mudou** e devolve os nomes dos campos. Campo opcional **esvaziado é apagado** (vira vazio no banco), não ignorado. Sem nenhuma mudança
+  (inclusive e-mail em maiúsculas ou com espaços), nada é gravado e **nenhuma nota** é criada.
+- **Nota automática:** cada edição que muda algo deixa "Ficha editada: Telefone, Cidade." em nome de quem editou, **sem os valores** (dado de saúde
+  não é copiado para as notas). Atualização e nota são **uma transação só**: se uma falha, a outra também não acontece.
+- **E-mail repetido** no mesmo evento é recusado com aviso e **nada muda**; o mesmo e-mail em outro evento é permitido. Ficha Kids igual a outra
+  (mesma criança, responsável e nascimento) também é recusada. Ficha excluída com a tela aberta volta com aviso, sem erro.
+- Marcar "falar com a equipe" numa ficha Kids **apaga o texto de saúde**, como na inscrição.
+
+*As ações* (`editarInscricao`, `editarInscricaoKids`) começam conferindo o cargo: **sem login ou como coordenação, nenhuma funciona e nada muda no
+banco**; com qualquer um dos três cargos, funcionam e a nota fica no nome de quem editou. Dado inválido volta como erro de campo (não lança).
+
+*Notas e exclusão* (`editar-fichas.test.ts`): a **secretaria é barrada** em escrever nota (adulto e Kids) e em excluir a ficha Kids, e nada muda no
+banco; coordenação e administrador conseguem. A secretaria **lê** as notas (inclusive a automática de edição). Na planilha
+(`exportar/[tipo]/route.test.ts`): a secretaria baixa inscritos e Kids, mas a de **frequência dá 403**, também para um cargo ausente ou desconhecido.
+
+*A tela:* o botão **Editar ficha** aparece para os três cargos; **Excluir** e o campo de nota só para administrador e coordenação. O formulário abre com os dados atuais, mascara o telefone, mostra o
+erro ao lado do campo e continua aberto com o que foi digitado; cancelar descarta. Valores antigos fora do padrão (Cenáculo, paróquia, como
+conheceu) **são mantidos** se a pessoa não mexer, em vez de serem trocados ou apagados sem querer.
+
+*No navegador* (`e2e/painel.spec.ts`): o administrador convida uma secretaria escolhendo o cargo. Ela entra com o menu reduzido (inscrições, Kids e
+lista de espera), é mandada de volta às inscrições ao digitar eventos, galeria, frequência ou usuários, baixa a planilha de inscritos mas leva 403 na de
+frequência, edita a ficha, lê a nota automática e **não tem** Excluir nem campo de nota. Já a coordenação vê todos os itens, **tem** editar, excluir e
+nota, abre eventos e baixa a frequência, e só não consegue abrir Usuários.
 
 ### Privacidade e consentimento (`lib/privacidade.test.ts`, `lib/inscricao.test.ts`, `app/api/inscricao/route.test.ts`, `app/inscricao/formularios.test.tsx`)
 

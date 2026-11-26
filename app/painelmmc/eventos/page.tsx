@@ -4,7 +4,7 @@ import Link from "next/link";
 import StatusDropdown from "./StatusDropdown"
 import BotaoDeletar from "../BotaoDeletar";
 import FormNovoEvento from "./FormNovoEvento"; // 🔴 IMPORTAMOS O NOVO FORMULÁRIO
-import { exigirSessao, exigirSessaoPagina } from "@/lib/auth";
+import { exigirGestao, exigirGestaoPagina } from "@/lib/auth";
 import { contarInscritos, lerMeta, META_PADRAO, META_MAXIMA } from "@/lib/contador";
 import ContadorInscricoes from "../../ContadorInscricoes";
 
@@ -12,7 +12,7 @@ export const revalidate = 0;
 
 export default async function EventosPage() {
   // A página mostra dados da coordenação: confere a sessão no banco (conta ativa), sem depender só do proxy.
-  await exigirSessaoPagina();
+  await exigirGestaoPagina();
 
   const eventos = await prisma.evento.findMany({
     orderBy: { criadoEm: 'desc' }
@@ -21,7 +21,7 @@ export default async function EventosPage() {
 
 async function criarEvento(formData: FormData) {
     "use server";
-    await exigirSessao();
+    await exigirGestao();
     const nome = formData.get("nome") as string;
     const tipo = formData.get("tipo") as string;
     
@@ -59,7 +59,7 @@ async function criarEvento(formData: FormData) {
 
   async function mudarStatus(formData: FormData) {
     "use server";
-    await exigirSessao();
+    await exigirGestao();
     const id = formData.get("id") as string;
     const novoStatus = formData.get("novoStatus") as string;
     await prisma.evento.update({ where: { id }, data: { status: novoStatus } });
@@ -69,7 +69,7 @@ async function criarEvento(formData: FormData) {
 
   async function atualizarMeta(formData: FormData) {
     "use server";
-    await exigirSessao();
+    await exigirGestao();
     const id = formData.get("id") as string;
     const metaInscritos = lerMeta(formData.get("metaInscritos"));
     if (!id || metaInscritos === null) return; // valor inválido: ignora, a tela volta como estava
@@ -82,7 +82,7 @@ async function criarEvento(formData: FormData) {
 
   async function excluirEvento(formData: FormData) {
     "use server";
-    await exigirSessao();
+    await exigirGestao();
     const id = formData.get("id") as string;
     await prisma.evento.delete({ where: { id } });
     revalidatePath("/painelmmc/eventos");

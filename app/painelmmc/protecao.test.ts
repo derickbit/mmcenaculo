@@ -35,12 +35,41 @@ describe("todas as páginas do painel conferem a sessão", () => {
     if (EXCECOES_DE_PAGINA[nome]) return; // exceção declarada acima, com o motivo
     const fonte = readFileSync(arquivo, "utf8");
 
-    const guarda = /await (exigirSessaoPagina|exigirAdminPagina)\(\)/.exec(fonte);
-    expect(guarda, `${nome} precisa chamar exigirSessaoPagina() ou exigirAdminPagina()`).not.toBeNull();
+    const guarda = /await (exigirSessaoPagina|exigirGestaoPagina|exigirAdminPagina)\(\)/.exec(fonte);
+    expect(guarda, `${nome} precisa chamar exigirSessaoPagina(), exigirGestaoPagina() ou exigirAdminPagina()`).not.toBeNull();
 
     // e a conferência vem ANTES de qualquer uso do banco
     const primeiroUsoDoBanco = fonte.indexOf("prisma.");
     if (primeiroUsoDoBanco >= 0) expect(guarda!.index).toBeLessThan(primeiroUsoDoBanco);
+  });
+});
+
+// O cargo importa: a secretaria só usa fichas, lista de espera (só ver) e quadrantes. Estas páginas, e as ações que moram nelas,
+// são de gestão (admin e coordenação). Se alguém trocar a exigência por uma mais fraca, o teste quebra.
+describe("as áreas de gestão exigem o cargo certo", () => {
+  const fonteDe = (arquivo: string) => readFileSync(path.join(RAIZ_PAGINAS, arquivo), "utf8");
+
+  it.each(["eventos/page.tsx", "frequencia/page.tsx", "galeria/page.tsx"])("%s só abre para admin e coordenação, e as ações dela também", (nome) => {
+    const fonte = fonteDe(nome);
+    expect(fonte, `${nome}: a página precisa de exigirGestaoPagina()`).toMatch(/await exigirGestaoPagina\(\)/);
+    expect(fonte, `${nome}: as ações precisam de exigirGestao()`).toMatch(/await exigirGestao\(\)/);
+    expect(fonte, `${nome}: nenhuma ação pode ficar só com exigirSessao()`).not.toMatch(/await exigirSessao\(\)/);
+  });
+
+  it.each(["page.tsx", "espera/page.tsx"])("%s: quem vê a página nem sempre exclui (a exclusão pede gestão)", (nome) => {
+    const fonte = fonteDe(nome);
+    expect(fonte).toMatch(/await exigirSessaoPagina\(\)/); // a secretaria entra para ver
+    expect(fonte).toMatch(/await exigirGestao\(\)/); // mas a ação de excluir é da gestão
+    expect(fonte).not.toMatch(/await exigirSessao\(\)/);
+  });
+
+  it("notas e exclusão de ficha Kids pedem gestão; editar ficha pede só estar logado", () => {
+    const fonte = readFileSync(path.join(RAIZ_PAGINAS, "actions.ts"), "utf8");
+    const corpo = (nome: string) => new RegExp(`export async function ${nome}\\([\\s\\S]*?\\n\\}`).exec(fonte)?.[0] ?? "";
+    expect(corpo("excluirInscricaoKids")).toMatch(/await exigirGestao\(\)/);
+    expect(fonte).toMatch(/async function usuarioDaSessao\(\) \{\s*const sessao = await exigirGestao\(\)/); // notas
+    expect(corpo("editarInscricao")).toMatch(/await exigirSessao\(\)/);
+    expect(corpo("editarInscricaoKids")).toMatch(/await exigirSessao\(\)/);
   });
 });
 

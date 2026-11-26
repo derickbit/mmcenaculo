@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   inscricaoAdultoSchema,
   inscricaoKidsSchema,
+  edicaoAdultoSchema,
+  edicaoKidsSchema,
   preCadastroSchema,
   validar,
   idadeEm,
@@ -227,5 +229,82 @@ describe("lista de espera (pré-cadastro)", () => {
   it("aceita o telefone com o código do país (55)", () => {
     expect(validar(preCadastroSchema, { ...pre, telefone: "+55 53 99999-9999" }).ok).toBe(true);
     expect(validar(preCadastroSchema, { ...pre, telefone: "55 53 3333-4444" }).ok).toBe(true);
+  });
+});
+
+// ---------- edição de ficha (painel) ----------
+
+describe("edicaoAdultoSchema", () => {
+  // A ficha editada é a mesma da inscrição, sem o evento e sem o consentimento.
+  const ficha: Record<string, unknown> = { ...adulto };
+  delete ficha.eventoId;
+  delete ficha.consentimento;
+
+  it("aceita a ficha sem evento nem consentimento", () => {
+    expect(validar(edicaoAdultoSchema, ficha).ok).toBe(true);
+  });
+
+  it("não deixa o evento nem o consentimento passarem para a gravação", () => {
+    const r = validar(edicaoAdultoSchema, { ...ficha, eventoId: "outro", consentimento: false });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.dados).not.toHaveProperty("eventoId");
+      expect(r.dados).not.toHaveProperty("consentimento");
+    }
+  });
+
+  it("normaliza como a inscrição: e-mail em minúsculas, espaços e data", () => {
+    const r = validar(edicaoAdultoSchema, { ...ficha, nomeCompleto: "  Maria   da  Silva ", email: " MARIA@Email.COM " });
+    expect(r.ok && r.dados.nomeCompleto).toBe("Maria da Silva");
+    expect(r.ok && r.dados.email).toBe("maria@email.com");
+    expect(r.ok && r.dados.dataNascimento.toISOString()).toBe("1990-05-20T00:00:00.000Z");
+  });
+
+  it("campo opcional vazio vira undefined (a gravação usa isso para apagar)", () => {
+    const r = validar(edicaoAdultoSchema, { ...ficha, instagram: "", problemaSaude: "   " });
+    expect(r.ok && r.dados.instagram).toBeUndefined();
+    expect(r.ok && r.dados.problemaSaude).toBeUndefined();
+  });
+
+  it("mantém as mesmas recusas da inscrição", () => {
+    const campoComErro = (extra: Record<string, unknown>) => {
+      const r = validar(edicaoAdultoSchema, { ...ficha, ...extra });
+      return r.ok ? null : Object.keys(r.erros)[0];
+    };
+    expect(campoComErro({ nomeCompleto: "  " })).toBe("nomeCompleto");
+    expect(campoComErro({ telefone: "123" })).toBe("telefone");
+    expect(campoComErro({ email: "sem-arroba" })).toBe("email");
+    expect(campoComErro({ dataNascimento: "2999-01-01" })).toBe("dataNascimento");
+    expect(campoComErro({ dataNascimento: "31/12/1990" })).toBe("dataNascimento");
+    expect(campoComErro({ problemaSaude: "x".repeat(301) })).toBe("problemaSaude");
+  });
+});
+
+describe("edicaoKidsSchema", () => {
+  const ficha: Record<string, unknown> = { ...kids };
+  delete ficha.eventoId;
+  delete ficha.consentimento;
+
+  it("aceita a ficha sem evento nem consentimento", () => {
+    expect(validar(edicaoKidsSchema, ficha).ok).toBe(true);
+  });
+
+  it("continua recusando campos extras (nada além do mínimo é aceito)", () => {
+    const r = validar(edicaoKidsSchema, { ...ficha, sobrenome: "Souza" });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.erros._geral).toMatch(/sobrenome/);
+  });
+
+  it("recusa sobrenome no nome da criança e idade absurda", () => {
+    const r1 = validar(edicaoKidsSchema, { ...ficha, criancaNome: "Pedro Souza Lima" });
+    expect(!r1.ok && r1.erros.criancaNome).toMatch(/primeiro nome/);
+    const r2 = validar(edicaoKidsSchema, { ...ficha, criancaNascimento: nascidoHa(40) });
+    expect(!r2.ok && r2.erros.criancaNascimento).toBeTruthy();
+  });
+
+  it("quem prefere falar com a equipe não guarda o texto de saúde", () => {
+    const r = validar(edicaoKidsSchema, { ...ficha, saudeComEquipe: true, saudeObservacao: "alergia a amendoim" });
+    expect(r.ok && r.dados.saudeObservacao).toBeUndefined();
+    expect(r.ok && r.dados.saudeComEquipe).toBe(true);
   });
 });

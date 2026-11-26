@@ -66,8 +66,8 @@ Prazo para responder: **até 15 dias** (está na `/privacidade`). O pedido chega
 1. **Confirmar quem pede.** Responda ao e-mail pedindo o nome usado na inscrição e o evento. Para criança, só o responsável que fez a inscrição (confira o e-mail e o telefone com os da inscrição). Se o e-mail de quem pede for diferente do cadastrado, peça uma confirmação (por exemplo, uma mensagem pelo telefone cadastrado).
 2. **Achar os registros.** No painel (`/painelmmc`): busque em **Inscrições** (nome, e-mail, telefone ou cidade), em **Kids** e na **Lista de Espera**. Lembre de olhar todos os eventos, não só um.
 3. **Acesso (a pessoa quer saber o que temos):** copie os dados da ficha completa e envie por e-mail para o endereço **cadastrado**.
-4. **Correção:** o painel ainda não edita inscrições. Anote o pedido e, se for um erro simples, apague a inscrição e peça que a pessoa refaça, ou corrija direto no banco com apoio de quem mantém o sistema.
-5. **Exclusão:** use o botão **Excluir** da inscrição (adulto ou Kids) e da lista de espera. As notas internas dessa inscrição saem junto, e o painel pede confirmação.
+4. **Correção:** qualquer conta do painel (administrador, coordenação ou secretaria) abre a inscrição (ou a ficha Kids) e usa o botão **Editar ficha**. A edição usa as mesmas regras da inscrição pública, não muda o evento nem a data do consentimento, e deixa uma **nota automática** na ficha com quem editou e quais campos mudaram (sem os valores, para não copiar dado de saúde para as notas). Confirme a correção à pessoa depois de salvar.
+5. **Exclusão:** use o botão **Excluir** da inscrição (adulto ou Kids) e da lista de espera. Só administrador e coordenação veem esse botão; se o pedido chegar à secretaria, ela repassa. As notas internas dessa inscrição saem junto, e o painel pede confirmação.
 6. **Responder** confirmando o que foi feito. Diga que as cópias de segurança são descartadas em até 1 ano.
 7. **Registrar** (planilha ou caderno da coordenação, sem os dados da pessoa): data do pedido, tipo (acesso, correção, exclusão), data da resposta. Serve de prova de que o prazo foi cumprido.
 
@@ -75,6 +75,5 @@ Prazo para responder: **até 15 dias** (está na `/privacidade`). O pedido chega
 
 ## 6. O que falta / ideias futuras
 
-- Edição de inscrições pelo painel (hoje a correção é manual).
 - Exclusão de uma pessoa em todas as tabelas de uma vez (por e-mail), em vez de buscar em cada tela.
 - Lembrete automático (mensal) para rodar a limpeza.

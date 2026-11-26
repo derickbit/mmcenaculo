@@ -2,13 +2,13 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import Image from "next/image";
 import UploaderImagens from "./UploaderImagens";
-import { exigirSessao, exigirSessaoPagina } from "@/lib/auth";
+import { exigirGestao, exigirGestaoPagina } from "@/lib/auth";
 
 export const revalidate = 0;
 
 export default async function AdminGaleriaPage() {
   // A página mostra dados da coordenação: confere a sessão no banco (conta ativa), sem depender só do proxy.
-  await exigirSessaoPagina();
+  await exigirGestaoPagina();
 
   const eventos = await prisma.evento.findMany({
     orderBy: { dataInicio: 'desc' },
@@ -18,7 +18,7 @@ export default async function AdminGaleriaPage() {
   // Server Action: Pega a URL do Cloudinary e salva no Prisma
   async function salvarFotoNoBanco(eventoId: string, url: string) {
     "use server";
-    await exigirSessao();
+    await exigirGestao();
     await prisma.foto.create({
       data: { eventoId, url }
     });
@@ -29,7 +29,7 @@ export default async function AdminGaleriaPage() {
   // Server Action: Deletar Foto
   async function removerFoto(formData: FormData) {
     "use server";
-    await exigirSessao();
+    await exigirGestao();
     const id = formData.get("id") as string;
     await prisma.foto.delete({ where: { id } });
     revalidatePath("/painelmmc/galeria");

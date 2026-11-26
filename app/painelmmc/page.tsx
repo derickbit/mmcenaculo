@@ -3,14 +3,15 @@ import FiltroEventos from "./FiltroEventos";
 import BotaoExportar from "./BotaoExportar";
 import TabelaInscritos from "./TabelaInscritos"; // IMPORTAÇÃO NOVA
 import { revalidatePath } from "next/cache";
-import { exigirSessao, exigirSessaoPagina } from "@/lib/auth";
+import { exigirGestao, exigirSessaoPagina } from "@/lib/auth";
 import ContadorInscricoes from "../ContadorInscricoes";
+import { podeGerir } from "@/lib/papeis";
 
 export const revalidate = 0;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ eventoId?: string }> }) {
   // A página mostra dados da coordenação: confere a sessão no banco (conta ativa), sem depender só do proxy.
-  await exigirSessaoPagina();
+  const sessao = await exigirSessaoPagina();
 
   const resolvedParams = await searchParams;
 
@@ -37,7 +38,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   async function excluirInscricao(formData: FormData) {
     "use server";
-    await exigirSessao();
+    await exigirGestao(); // a secretaria edita fichas, mas não exclui
     const id = formData.get("id") as string;
     await prisma.inscricao.delete({ where: { id } });
     revalidatePath("/painelmmc");
@@ -73,7 +74,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {/* CHAMA A NOSSA NOVA TABELA INTELIGENTE E PASSA OS DADOS DO PRISMA */}
       <TabelaInscritos 
         inscricoes={inscricoes} 
-        excluirInscricao={excluirInscricao} 
+        excluirInscricao={excluirInscricao}
+        podeGerir={podeGerir(sessao.papel)}
       />
     </div>
   );

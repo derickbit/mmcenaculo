@@ -1,7 +1,8 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import FiltroEspera from "./FiltroEspera";
-import { exigirSessao, exigirSessaoPagina } from "@/lib/auth";
+import { exigirGestao, exigirSessaoPagina } from "@/lib/auth";
+import { podeGerir } from "@/lib/papeis";
 
 export const revalidate = 0;
 
@@ -9,7 +10,8 @@ const ROTULOS_TIPO: Record<string, string> = { CENACULO: "Cenáculo", KIDS: "Cen
 
 export default async function EsperaPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   // A página mostra dados da coordenação: confere a sessão no banco (conta ativa), sem depender só do proxy.
-  await exigirSessaoPagina();
+  const sessao = await exigirSessaoPagina();
+  const gere = podeGerir(sessao.papel); // a secretaria vê a lista, mas não exclui
 
   // Lê a URL para saber se tem algum filtro aplicado
   const resolvedParams = await searchParams;
@@ -29,7 +31,7 @@ export default async function EsperaPage({ searchParams }: { searchParams: Promi
 
   async function excluirPreCadastro(formData: FormData) {
     "use server";
-    await exigirSessao();
+    await exigirGestao();
     const id = formData.get("id") as string;
     
     await prisma.preCadastro.delete({ where: { id } });
@@ -61,7 +63,7 @@ export default async function EsperaPage({ searchParams }: { searchParams: Promi
                 <th className="p-4 font-semibold text-sm text-gray-600">Interesse em</th>
                 <th className="p-4 font-semibold text-sm text-gray-600">Nome do Participante</th>
                 <th className="p-4 font-semibold text-sm text-gray-600">Contatos</th>
-                <th className="p-4 font-semibold text-sm text-gray-600 text-center">Ações</th>
+                {gere && <th className="p-4 font-semibold text-sm text-gray-600 text-center">Ações</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 block md:table-row-group">
@@ -86,6 +88,7 @@ export default async function EsperaPage({ searchParams }: { searchParams: Promi
                     <div className="text-gray-500">{pre.email}</div>
                   </td>
                   
+                  {gere && (
                   <td className="block md:table-cell px-4 py-2 md:p-4 text-center">
                     <form action={excluirPreCadastro}>
                       <input type="hidden" name="id" value={pre.id} />
@@ -98,13 +101,14 @@ export default async function EsperaPage({ searchParams }: { searchParams: Promi
                       </button>
                     </form>
                   </td>
+                  )}
                   
                 </tr>
               ))}
               
               {preCadastros.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="p-12 text-center text-gray-500">
+                  <td colSpan={gere ? 4 : 3} className="p-12 text-center text-gray-500">
                     {tipoFiltro ? "Nenhum cadastro encontrado para este tipo de retiro." : "A lista de espera está vazia no momento."}
                   </td>
                 </tr>

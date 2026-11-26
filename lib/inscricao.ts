@@ -88,7 +88,7 @@ const nomeCrianca = obrigatorio("Nome da criança", 40)
   .refine((n) => /^\p{L}[\p{L}'-]*(?: \p{L}[\p{L}'-]*)?$/u.test(n), "Informe apenas o primeiro nome, usando só letras.")
   .transform(titulo);
 
-export const inscricaoKidsSchema = z
+const camposKids = z
   .strictObject({
     eventoId,
     // Criança: só dados simples
@@ -106,9 +106,22 @@ export const inscricaoKidsSchema = z
     parentesco: z.enum(PARENTESCOS, { error: "Selecione o parentesco." }),
     // O aceite é do responsável; a data do aceite é gravada pelo servidor, não vem do navegador.
     consentimento: z.literal(true, { error: "É necessário o consentimento do responsável." }),
-  })
-  // Quem prefere falar com a equipe não registra o texto de saúde.
-  .transform((d) => ({ ...d, saudeObservacao: d.saudeComEquipe ? undefined : d.saudeObservacao }));
+  });
+
+// Quem prefere falar com a equipe não registra o texto de saúde.
+const semSaudeSeComEquipe = <T extends { saudeComEquipe: boolean; saudeObservacao?: string }>(d: T) => ({
+  ...d,
+  saudeObservacao: d.saudeComEquipe ? undefined : d.saudeObservacao,
+});
+
+export const inscricaoKidsSchema = camposKids.transform(semSaudeSeComEquipe);
+
+// ---------- edição de ficha pelo painel (secretaria) ----------
+
+// As mesmas regras da inscrição, sem o evento (a ficha continua no mesmo evento) e sem o consentimento
+// (a data do aceite original não muda). Kids continua rejeitando campos extras.
+export const edicaoAdultoSchema = inscricaoAdultoSchema.omit({ eventoId: true, consentimento: true });
+export const edicaoKidsSchema = camposKids.omit({ eventoId: true, consentimento: true }).transform(semSaudeSeComEquipe);
 
 // ---------- lista de espera (pré-cadastro) ----------
 

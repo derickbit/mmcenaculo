@@ -37,10 +37,21 @@ describe("menu do painel", () => {
     }
   });
 
-  it("a secretaria vê o menu da coordenação, sem o item Usuários, e o cargo aparece por extenso", () => {
+  it("o administrador vê todos os itens do menu", () => {
+    abrir("ADMIN");
+    for (const item of ["Gerenciar Eventos", "Inscrições", "Inscrições Kids", "Lista de Espera", "Galeria de Fotos", "Frequência e Presença", "Usuários"]) {
+      expect(screen.getByRole("link", { name: item })).toBeTruthy();
+    }
+  });
+
+  it("a secretaria vê só Inscrições, Inscrições Kids e Lista de Espera (nada de eventos, galeria, frequência nem usuários)", () => {
     abrir("SECRETARIA", "carla");
-    expect(screen.queryByRole("link", { name: "Usuários" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Inscrições" })).toBeTruthy();
+    for (const item of ["Inscrições", "Inscrições Kids", "Lista de Espera"]) {
+      expect(screen.getByRole("link", { name: item })).toBeTruthy();
+    }
+    for (const escondido of ["Gerenciar Eventos", "Galeria de Fotos", "Frequência e Presença", "Usuários"]) {
+      expect(screen.queryByRole("link", { name: escondido }), escondido).toBeNull();
+    }
     expect(screen.getByText("carla · Secretaria")).toBeTruthy();
   });
 

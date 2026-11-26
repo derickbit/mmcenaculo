@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { rotuloDoPapel } from "@/lib/papeis";
+import { podeGerir, rotuloDoPapel } from "@/lib/papeis";
 
-// Menu lateral do painel. Quem está logado vem do layout (que lê a sessão no servidor): o item "Usuários" só aparece para o ADMIN.
+// Menu lateral do painel. Quem está logado vem do layout (que lê a sessão no servidor), e cada cargo só vê o que pode usar:
+// admin e coordenação veem tudo (só o admin vê "Usuários"); a secretaria vê as inscrições, os Kids e a lista de espera.
 // No celular o menu vira uma lista suspensa (botão de 3 riscos na barra de cima); no computador fica fixo na lateral.
 export default function PainelShell({
   children,
@@ -30,13 +31,18 @@ export default function PainelShell({
     router.refresh();
   };
 
+  const gere = podeGerir(papel);
   const itens = [
-    { href: "/painelmmc/eventos", texto: "Gerenciar Eventos", ativo: pathname.includes("/eventos") },
+    ...(gere ? [{ href: "/painelmmc/eventos", texto: "Gerenciar Eventos", ativo: pathname.includes("/eventos") }] : []),
     { href: "/painelmmc", texto: "Inscrições", ativo: pathname === "/painelmmc" },
     { href: "/painelmmc/kids", texto: "Inscrições Kids", ativo: pathname.includes("/kids") },
     { href: "/painelmmc/espera", texto: "Lista de Espera", ativo: pathname.includes("/espera") },
-    { href: "/painelmmc/galeria", texto: "Galeria de Fotos", ativo: pathname.includes("/galeria") },
-    { href: "/painelmmc/frequencia", texto: "Frequência e Presença", ativo: pathname.includes("/frequencia") },
+    ...(gere
+      ? [
+          { href: "/painelmmc/galeria", texto: "Galeria de Fotos", ativo: pathname.includes("/galeria") },
+          { href: "/painelmmc/frequencia", texto: "Frequência e Presença", ativo: pathname.includes("/frequencia") },
+        ]
+      : []),
     ...(papel === "ADMIN" ? [{ href: "/painelmmc/usuarios", texto: "Usuários", ativo: pathname.includes("/usuarios") }] : []),
   ];
 
