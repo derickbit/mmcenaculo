@@ -49,11 +49,25 @@ describe("todas as páginas do painel conferem a sessão", () => {
 describe("as áreas de gestão exigem o cargo certo", () => {
   const fonteDe = (arquivo: string) => readFileSync(path.join(RAIZ_PAGINAS, arquivo), "utf8");
 
-  it.each(["eventos/page.tsx", "frequencia/page.tsx", "galeria/page.tsx"])("%s só abre para admin e coordenação, e as ações dela também", (nome) => {
+  it.each(["eventos/page.tsx", "frequencia/page.tsx", "galeria/page.tsx", "grupos/page.tsx"])("%s só abre para admin e coordenação, e as ações dela também", (nome) => {
     const fonte = fonteDe(nome);
     expect(fonte, `${nome}: a página precisa de exigirGestaoPagina()`).toMatch(/await exigirGestaoPagina\(\)/);
-    expect(fonte, `${nome}: as ações precisam de exigirGestao()`).toMatch(/await exigirGestao\(\)/);
     expect(fonte, `${nome}: nenhuma ação pode ficar só com exigirSessao()`).not.toMatch(/await exigirSessao\(\)/);
+    // grupos/page.tsx não tem ações dentro: elas moram em grupos/actions.ts (conferido no teste seguinte)
+    if (nome !== "grupos/page.tsx") expect(fonte, `${nome}: as ações precisam de exigirGestao()`).toMatch(/await exigirGestao\(\)/);
+  });
+
+  it("toda ação de grupos começa conferindo a gestão (nenhuma ficou sem trava)", () => {
+    const fonte = readFileSync(path.join(RAIZ_PAGINAS, "grupos", "actions.ts"), "utf8");
+    // Cada ação vai do "export async function" dela até o da próxima; a PRIMEIRA chamada com await dentro dela tem de ser a trava.
+    const partes = fonte.split(/(?=export async function )/).filter((p) => p.startsWith("export async function "));
+    expect(partes.length, "encontrou as ações de grupos").toBeGreaterThanOrEqual(7);
+    for (const parte of partes) {
+      const nome = /export async function (\w+)/.exec(parte)![1];
+      const primeira = /await (\w+)\(/.exec(parte);
+      expect(primeira, `${nome} precisa começar com uma exigência de cargo`).not.toBeNull();
+      expect(primeira![1], `${nome}: a primeira coisa deve ser exigirGestao()`).toBe("exigirGestao");
+    }
   });
 
   it.each(["page.tsx", "espera/page.tsx"])("%s: quem vê a página nem sempre exclui (a exclusão pede gestão)", (nome) => {

@@ -41,6 +41,7 @@ export default function PainelShell({
       ? [
           { href: "/painelmmc/galeria", texto: "Galeria de Fotos", ativo: pathname.includes("/galeria") },
           { href: "/painelmmc/frequencia", texto: "Frequência e Presença", ativo: pathname.includes("/frequencia") },
+          { href: "/painelmmc/grupos", texto: "Grupos", ativo: pathname.includes("/grupos") },
         ]
       : []),
     ...(papel === "ADMIN" ? [{ href: "/painelmmc/usuarios", texto: "Usuários", ativo: pathname.includes("/usuarios") }] : []),

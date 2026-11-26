@@ -1,24 +1,19 @@
 "use client";
 
 import { useState, useMemo } from "react";
-
-const GRUPOS_OFICIAIS = [
-  "Salve Maria",
-  "Marta e Maria",
-  "Coração Andarilho",
-  "Cenáculo Online",
-  "São Gabriel",
-  "Gabaon"
-];
+import Link from "next/link";
 
 type Presenca = { id: string; atividadeId: string; atividade?: { nome: string } | null };
-type Membro = { id: string; nome: string; grupo: string; cenaculoFeito: string | null; presencas: Presenca[] };
+// Os grupos vêm da tabela de grupos (tela Grupos): cada membro leva os seus ({ id, nome }).
+type GrupoDoMembro = { id: string; nome: string };
+type Membro = { id: string; nome: string; grupos: GrupoDoMembro[]; cenaculoFeito: string | null; presencas: Presenca[] };
 type Atividade = { id: string; nome: string; data: Date };
+type Grupo = { id: string; nome: string; ativo: boolean };
 
 type PainelProps = {
   membros: Membro[];
   atividades: Atividade[];
-  grupos: string[];
+  grupos: Grupo[];
   cadastrarMembro: (formData: FormData) => Promise<{ erro?: string; sucesso?: boolean } | void>;
   cadastrarAtividade: (formData: FormData) => Promise<void>;
   salvarChamada: (atividadeId: string, presentes: string[], filtrados: string[]) => Promise<void>;
@@ -61,16 +56,13 @@ export default function PainelAbasFrequencia({
     setTimeout(() => setNotificacao(null), 4000); 
   };
 
-  const todosOsGruposParaFiltro = Array.from(
-    new Set([
-      ...GRUPOS_OFICIAIS,
-      ...grupos.flatMap(g => g.split(",").map(str => str.trim()))
-    ])
-  ).filter(Boolean);
+  // Chamada e cadastro usam só os grupos ativos; o relatório do histórico lista todos (um grupo desativado ainda tem história).
+  const gruposAtivos = useMemo(() => grupos.filter(g => g.ativo), [grupos]);
+  const nomeDoGrupoSelecionado = grupos.find(g => g.id === grupoSelecionado)?.nome ?? "";
 
   const membrosDoGrupo = useMemo(() => {
     if (!grupoSelecionado) return [];
-    return membros.filter(m => m.grupo.includes(grupoSelecionado));
+    return membros.filter(m => m.grupos.some(g => g.id === grupoSelecionado));
   }, [membros, grupoSelecionado]);
 
   const membrosDoGrupoFiltrados = useMemo(() => {
@@ -129,12 +121,12 @@ export default function PainelAbasFrequencia({
 
   const membrosFiltradosParaRelatorio = useMemo(() => {
     let resultado = [...membros];
-    if (filtroGrupoRelatorio) resultado = resultado.filter(m => m.grupo.includes(filtroGrupoRelatorio));
+    if (filtroGrupoRelatorio) resultado = resultado.filter(m => m.grupos.some(g => g.id === filtroGrupoRelatorio));
     return resultado.sort((a, b) => b.presencas.length - a.presencas.length);
   }, [membros, filtroGrupoRelatorio]);
 
   // A planilha é montada no servidor; o link leva o grupo escolhido no filtro.
-  const enderecoExportacao = `/api/painelmmc/exportar/frequencia${filtroGrupoRelatorio ? `?grupo=${encodeURIComponent(filtroGrupoRelatorio)}` : ""}`;
+  const enderecoExportacao = `/api/painelmmc/exportar/frequencia${filtroGrupoRelatorio ? `?grupoId=${encodeURIComponent(filtroGrupoRelatorio)}` : ""}`;
 
   return (
     <>
@@ -175,8 +167,13 @@ export default function PainelAbasFrequencia({
                   <label className="block text-sm font-bold text-gray-700 mb-2">2. Filtre pelo seu Grupo</label>
                   <select value={grupoSelecionado} onChange={e => setGrupoSelecionado(e.target.value)} className="w-full p-3 border border-gray-300 rounded focus:ring-cenaculo-gold outline-none bg-white" disabled={!atividadeSelecionada}>
                     <option value="">Selecione um grupo para abrir a lista...</option>
-                    {todosOsGruposParaFiltro.map(g => <option key={g} value={g}>{g}</option>)}
+                    {gruposAtivos.map(g => <option key={g.id} value={g.id}>{g.nome}</option>)}
                   </select>
+                  {gruposAtivos.length === 0 && (
+                    <span className="text-xs text-red-500 mt-1 block">
+                      Nenhum grupo ativo. Cadastre os grupos na tela <Link href="/painelmmc/grupos" className="underline font-bold">Grupos</Link>.
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -185,7 +182,7 @@ export default function PainelAbasFrequencia({
                   
                   <div className="bg-cenaculo-blue text-white px-6 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
-                      <h3 className="font-bold">Lista de Chamada: {grupoSelecionado}</h3>
+                      <h3 className="font-bold">Lista de Chamada: {nomeDoGrupoSelecionado}</h3>
                       <span className="text-xs bg-white/20 px-3 py-1 rounded-full font-bold mt-2 inline-block">
                         {presentes.size} de {membrosDoGrupo.length} presentes
                       </span>
@@ -258,12 +255,17 @@ export default function PainelAbasFrequencia({
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-gray-600 mb-1">Grupos (Pode marcar vários)</label>
                   <div className="flex flex-wrap gap-2">
-                    {GRUPOS_OFICIAIS.map(g => (
-                      <label key={g} className="flex items-center gap-1.5 bg-white border border-gray-300 px-3 py-1.5 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors shadow-sm">
-                        <input type="checkbox" name="grupo" value={g} className="text-cenaculo-blue w-4 h-4 rounded border-gray-300" />
-                        <span className="text-xs font-bold text-gray-700">{g}</span>
+                    {gruposAtivos.map(g => (
+                      <label key={g.id} className="flex items-center gap-1.5 bg-white border border-gray-300 px-3 py-1.5 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors shadow-sm">
+                        <input type="checkbox" name="grupo" value={g.id} className="text-cenaculo-blue w-4 h-4 rounded border-gray-300" />
+                        <span className="text-xs font-bold text-gray-700">{g.nome}</span>
                       </label>
                     ))}
+                    {gruposAtivos.length === 0 && (
+                      <p className="text-xs text-red-500">
+                        Nenhum grupo ativo para marcar. Cadastre os grupos na tela <Link href="/painelmmc/grupos" className="underline font-bold">Grupos</Link>.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -286,9 +288,10 @@ export default function PainelAbasFrequencia({
                     <div>
                       <p className="font-bold text-gray-800 text-sm">{m.nome}</p>
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {m.grupo.split(", ").map((g: string) => (
-                          <span key={g} className="text-[10px] bg-blue-50 text-cenaculo-blue font-bold px-2 py-0.5 rounded border border-blue-100">{g}</span>
+                        {m.grupos.map((g) => (
+                          <span key={g.id} className="text-[10px] bg-blue-50 text-cenaculo-blue font-bold px-2 py-0.5 rounded border border-blue-100">{g.nome}</span>
                         ))}
+                        {m.grupos.length === 0 && <span className="text-[10px] text-gray-400 italic">Sem grupo</span>}
                       </div>
                       <p className="text-xs text-gray-400 mt-1">Cenáculo: {m.cenaculoFeito ? `${m.cenaculoFeito}º` : "S/N"}</p>
                     </div>
@@ -375,7 +378,7 @@ export default function PainelAbasFrequencia({
                 <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
                   <select value={filtroGrupoRelatorio} onChange={(e) => setFiltroGrupoRelatorio(e.target.value)} className="p-2.5 border border-gray-300 rounded-lg focus:ring-cenaculo-gold outline-none bg-white text-sm font-semibold">
                     <option value="">Todos os Grupos</option>
-                    {todosOsGruposParaFiltro.map(g => <option key={g} value={g}>{g}</option>)}
+                    {grupos.map(g => <option key={g.id} value={g.id}>{g.nome}{g.ativo ? "" : " (desativado)"}</option>)}
                   </select>
 
                   <a href={enderecoExportacao} download className="bg-green-600 text-white font-bold py-2.5 px-6 rounded-lg hover:bg-green-700 transition shadow flex items-center justify-center gap-2">
@@ -401,7 +404,7 @@ export default function PainelAbasFrequencia({
                       {membrosFiltradosParaRelatorio.map(m => (
                         <tr key={m.id} className="hover:bg-gray-50">
                           <td className="p-4 font-bold text-gray-800">{m.nome}</td>
-                          <td className="p-4 text-sm font-medium text-cenaculo-blue">{m.grupo}</td>
+                          <td className="p-4 text-sm font-medium text-cenaculo-blue">{m.grupos.map(g => g.nome).join(", ") || "-"}</td>
                           <td className="p-4 text-sm text-gray-600">{m.cenaculoFeito ? `${m.cenaculoFeito}º` : "-"}</td>
                           <td className="p-4 text-sm max-w-xs md:max-w-md">
                             <div className="flex flex-wrap gap-1.5">

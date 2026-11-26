@@ -15,7 +15,7 @@ import {
 // Planilhas do painel (.xlsx), geradas aqui no servidor depois de conferir o login:
 //   /api/painelmmc/exportar/inscritos?eventoId=...   inscritos adultos (sem eventoId: todos os eventos)
 //   /api/painelmmc/exportar/kids?eventoId=...        inscritos Kids
-//   /api/painelmmc/exportar/frequencia?grupo=...     relatório de frequência (sem grupo: todos); só admin e coordenação
+//   /api/painelmmc/exportar/frequencia?grupoId=...   relatório de frequência (sem grupo: todos); só admin e coordenação
 
 const erro = (mensagem: string, status: number) => NextResponse.json({ error: mensagem }, { status });
 
@@ -55,14 +55,26 @@ export async function GET(request: Request, { params }: { params: Promise<{ tipo
   } else if (tipo === "frequencia") {
     // A frequência é da gestão: a secretaria baixa as planilhas de inscritos, mas não esta.
     if (!podeGerir(sessao.papel)) return erro("Não autorizado", 403);
-    const grupo = (busca.get("grupo") ?? "").slice(0, 80);
+    // O filtro é o id de um grupo da tabela de grupos (o painel manda ?grupoId=...).
+    const grupoId = (busca.get("grupoId") ?? "").slice(0, 64);
+    const grupo = grupoId ? await prisma.grupo.findUnique({ where: { id: grupoId }, select: { nome: true } }) : null;
+    if (grupoId && !grupo) return erro("Grupo não encontrado.", 404);
+
     const membros = await prisma.membro.findMany({
+      where: grupoId ? { grupos: { some: { grupoId } } } : {},
       orderBy: { nome: "asc" },
-      include: { presencas: { include: { atividade: { select: { nome: true } } } } },
+      include: {
+        presencas: { include: { atividade: { select: { nome: true } } } },
+        grupos: { include: { grupo: { select: { nome: true } } } },
+      },
     });
-    const doGrupo = grupo ? membros.filter((m) => m.grupo.includes(grupo)) : membros;
-    aba = abaFrequencia([...doGrupo].sort((a, b) => b.presencas.length - a.presencas.length));
-    arquivo = nomeDeArquivo("Relatorio_Frequencia", grupo || "Todos os grupos");
+    // A planilha mostra os grupos de cada membro por nome, separados por vírgula.
+    const linhas = membros.map((m) => ({
+      ...m,
+      grupo: m.grupos.map((g) => g.grupo.nome).sort((a, b) => a.localeCompare(b, "pt-BR")).join(", "),
+    }));
+    aba = abaFrequencia(linhas.sort((a, b) => b.presencas.length - a.presencas.length));
+    arquivo = nomeDeArquivo("Relatorio_Frequencia", grupo?.nome || "Todos os grupos");
   } else {
     return erro("Relatório desconhecido.", 404);
   }

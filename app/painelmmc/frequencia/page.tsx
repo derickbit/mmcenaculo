@@ -9,31 +9,46 @@ export default async function FrequenciaPage() {
   // A página mostra dados da coordenação: confere a sessão no banco (conta ativa), sem depender só do proxy.
   await exigirGestaoPagina();
 
-  const membros = await prisma.membro.findMany({
+  const membrosDoBanco = await prisma.membro.findMany({
     orderBy: { nome: 'asc' },
-    include: { 
-      presencas: { include: { atividade: true } } 
+    include: {
+      presencas: { include: { atividade: true } },
+      grupos: { include: { grupo: { select: { id: true, nome: true } } } },
     }
   });
+  // Para a tela, cada membro leva a lista simples dos grupos dele ({ id, nome }), em ordem alfabética.
+  const membros = membrosDoBanco.map(({ grupos, ...m }) => ({
+    ...m,
+    grupos: grupos.map((g) => g.grupo).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+  }));
 
   const atividades = await prisma.atividade.findMany({
     orderBy: { data: 'desc' }
   });
 
-  const gruposDisponiveis = Array.from(new Set(membros.map(m => m.grupo).filter(Boolean)));
+  // Todos os grupos (a tela usa os ativos para a chamada e o cadastro, e todos nos relatórios do histórico).
+  const grupos = await prisma.grupo.findMany({
+    orderBy: { nome: 'asc' },
+    select: { id: true, nome: true, ativo: true },
+  });
 
   // 🔴 AÇÃO ATUALIZADA: Bloqueio inteligente de nomes duplicados ou parecidos
 async function cadastrarMembro(formData: FormData) {
     "use server";
     await exigirGestao();
     const nome = formData.get("nome") as string;
-    // 🔴 AGORA PEGAMOS TODOS OS GRUPOS MARCADOS E JUNTAMOS COM VÍRGULA
-    const gruposArray = formData.getAll("grupo") as string[]; 
-    const grupo = gruposArray.join(", ");
-    
+    // Os grupos marcados chegam como ids da tabela de grupos (um membro pode estar em vários).
+    const idsMarcados = Array.from(new Set(formData.getAll("grupo") as string[]));
+
     const cenaculoFeito = formData.get("cenaculoFeito") as string;
 
-    if (!nome || !grupo) return { erro: "Dados incompletos. Marque pelo menos um grupo." };
+    if (!nome || idsMarcados.length === 0) return { erro: "Dados incompletos. Marque pelo menos um grupo." };
+
+    // Só vale grupo que existe e está ativo (o formulário pode ter ficado aberto enquanto alguém desativou ou excluiu um grupo).
+    const gruposValidos = await prisma.grupo.findMany({ where: { id: { in: idsMarcados }, ativo: true }, select: { id: true } });
+    if (gruposValidos.length !== idsMarcados.length) {
+      return { erro: "Um dos grupos marcados não existe mais ou foi desativado. Atualize a página e tente de novo." };
+    }
 
     const nomeNormalizado = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     const todosMembros = await prisma.membro.findMany({ select: { nome: true } });
@@ -47,7 +62,7 @@ async function cadastrarMembro(formData: FormData) {
     }
 
     await prisma.membro.create({
-      data: { nome, grupo, cenaculoFeito }
+      data: { nome, cenaculoFeito, grupos: { create: gruposValidos.map((g) => ({ grupoId: g.id })) } }
     });
     
     revalidatePath("/painelmmc/frequencia");
@@ -107,7 +122,7 @@ async function cadastrarMembro(formData: FormData) {
       <PainelAbasFrequencia 
         membros={membros} 
         atividades={atividades} 
-        grupos={gruposDisponiveis}
+        grupos={grupos}
         cadastrarMembro={cadastrarMembro}
         cadastrarAtividade={cadastrarAtividade}
         salvarChamada={salvarChamada}

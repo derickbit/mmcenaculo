@@ -23,6 +23,8 @@ describe.skipIf(!urlTeste)("exportação de planilhas (banco de testes)", () => 
   let eventoAId: string;
   let eventoBId: string;
   let eventoKidsId: string;
+  let grupoAId: string;
+  let grupoBId: string;
   const eventos: string[] = [];
 
   // `null` = conta sem cargo na sessão (para provar que ninguém ganha acesso por um cargo ausente)
@@ -82,8 +84,14 @@ describe.skipIf(!urlTeste)("exportação de planilhas (banco de testes)", () => 
       },
     });
 
-    const membroA = await prisma.membro.create({ data: { nome: `Ana Membro ${sufixo}`, grupo: `Grupo${sufixo}A`, cenaculoFeito: "83" } });
-    await prisma.membro.create({ data: { nome: `Davi Membro ${sufixo}`, grupo: `Grupo${sufixo}B` } });
+    // Os grupos agora são uma tabela: a Ana está nos grupos A e C; o Davi, só no B.
+    grupoAId = (await prisma.grupo.create({ data: { nome: `Grupo${sufixo}A` } })).id;
+    grupoBId = (await prisma.grupo.create({ data: { nome: `Grupo${sufixo}B` } })).id;
+    const grupoCId = (await prisma.grupo.create({ data: { nome: `Grupo${sufixo}C` } })).id;
+    const membroA = await prisma.membro.create({
+      data: { nome: `Ana Membro ${sufixo}`, cenaculoFeito: "83", grupos: { create: [{ grupoId: grupoAId }, { grupoId: grupoCId }] } },
+    });
+    await prisma.membro.create({ data: { nome: `Davi Membro ${sufixo}`, grupos: { create: [{ grupoId: grupoBId }] } } });
     const atividade = await prisma.atividade.create({ data: { nome: `Missa ${sufixo}`, data: new Date() } });
     await prisma.presenca.create({ data: { membroId: membroA.id, atividadeId: atividade.id } });
   });
@@ -92,6 +100,7 @@ describe.skipIf(!urlTeste)("exportação de planilhas (banco de testes)", () => 
     // Apagar os eventos leva junto as inscrições e as notas; membros levam as presenças.
     await prisma.evento.deleteMany({ where: { id: { in: eventos } } });
     await prisma.membro.deleteMany({ where: { nome: { endsWith: `Membro ${sufixo}` } } });
+    await prisma.grupo.deleteMany({ where: { nome: { startsWith: `Grupo${sufixo}` } } });
     await prisma.atividade.deleteMany({ where: { nome: `Missa ${sufixo}` } });
     await prisma.usuario.delete({ where: { id: usuarioId } });
     await prisma.$disconnect();
@@ -175,12 +184,32 @@ describe.skipIf(!urlTeste)("exportação de planilhas (banco de testes)", () => 
       expect(textos).toContain(`Missa ${sufixo}`);
     });
 
-    it("filtra por grupo", async () => {
+    it("mostra os grupos de cada membro por nome, separados por vírgula", async () => {
       logado();
-      const resposta = await baixar("frequencia", `?grupo=Grupo${sufixo}A`);
+      const textos = (await abrir(await baixar("frequencia")))["xl/sharedStrings.xml"];
+      expect(textos).toContain(`Grupo${sufixo}A, Grupo${sufixo}C`); // a Ana está em dois grupos
+      expect(textos).toContain(`Grupo${sufixo}B`);
+    });
+
+    it("filtra por grupo (pelo id) e o nome do grupo vai no nome do arquivo", async () => {
+      logado();
+      const resposta = await baixar("frequencia", `?grupoId=${grupoAId}`);
+      expect(resposta.headers.get("content-disposition")).toContain(`Grupo${sufixo}A`);
       const textos = (await abrir(resposta))["xl/sharedStrings.xml"];
       expect(textos).toContain(`Ana Membro ${sufixo}`);
       expect(textos).not.toContain(`Davi Membro ${sufixo}`);
+    });
+
+    it("a Ana aparece também no filtro do outro grupo dela (um membro pode estar em vários)", async () => {
+      logado();
+      const grupoC = await prisma.grupo.findFirstOrThrow({ where: { nome: `Grupo${sufixo}C` } });
+      const textos = (await abrir(await baixar("frequencia", `?grupoId=${grupoC.id}`)))["xl/sharedStrings.xml"];
+      expect(textos).toContain(`Ana Membro ${sufixo}`);
+    });
+
+    it("grupo que não existe dá 404", async () => {
+      logado();
+      expect((await baixar("frequencia", "?grupoId=00000000-0000-0000-0000-000000000000")).status).toBe(404);
     });
   });
 

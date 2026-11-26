@@ -120,11 +120,52 @@ model PreCadastro {
 model Membro {
   id             String     @id @default(uuid())
   nome           String
-  grupo          String     // Ex: "Grupo São José"
   cenaculoFeito  String?    // Ex: "83º Cenáculo"
   criadoEm       DateTime   @default(now())
-  
+
   presencas      Presenca[] // Ligação mágica do Prisma
+  grupos         MembroGrupo[]       // grupos pós-cenáculo de que a pessoa participa (pode ser mais de um)
+  coordenacoes   CoordenadorGrupo[]  // grupos que ela coordenou, ano a ano
+}
+
+// Grupos pós-cenáculo (Salve Maria, Gabaon, São Gabriel...). Não confundir com os grupos DO RETIRO (Nossa Senhora Rainha da Paz...),
+// que são seções do quadrante. Os nomes são únicos (sem diferenciar maiúsculas e acentos: conferido no código).
+model Grupo {
+  id        String   @id @default(uuid())
+  nome      String   @unique
+  dia       String?  // dia da semana em que se reúne, ex.: "Quarta-feira"
+  horario   String?  // ex.: "19h30"
+  local     String?  // ex.: "Casa da Zilda"
+  ativo     Boolean  @default(true) // grupo desativado some das listas novas, mas o histórico fica
+  criadoEm  DateTime @default(now())
+
+  membros       MembroGrupo[]
+  coordenadores CoordenadorGrupo[]
+}
+
+// Quem participa de qual grupo.
+model MembroGrupo {
+  membroId String
+  membro   Membro @relation(fields: [membroId], references: [id], onDelete: Cascade)
+  grupoId  String
+  grupo    Grupo  @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+
+  @@id([membroId, grupoId])
+  @@index([grupoId])
+}
+
+// Coordenadores de cada grupo, POR ANO (mudam todo ano; o histórico dos anos passados fica guardado).
+model CoordenadorGrupo {
+  id       String @id @default(uuid())
+  ano      Int
+  grupoId  String
+  grupo    Grupo  @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  membroId String
+  membro   Membro @relation(fields: [membroId], references: [id], onDelete: Cascade)
+
+  @@unique([grupoId, membroId, ano])
+  @@index([ano])
+  @@index([membroId])
 }
 
 // 2. Os eventos menores (Missas, Reuniões, etc)

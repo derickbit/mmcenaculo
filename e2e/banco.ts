@@ -21,7 +21,7 @@ export type Cenario = { adultoId: string; kidsId: string };
 // Esvazia o banco e deixa o cenário padrão: um Cenáculo aberto, um Kids aberto e a conta de administrador.
 export async function resetar(): Promise<Cenario> {
   await consulta(
-    `TRUNCATE "Observacao", "Inscricao", "InscricaoKids", "PreCadastro", "Foto", "Evento", "Convite", "Usuario", "LimiteTentativa", "Presenca", "Membro", "Atividade" CASCADE`
+    `TRUNCATE "Observacao", "Inscricao", "InscricaoKids", "PreCadastro", "Foto", "Evento", "Convite", "Usuario", "LimiteTentativa", "Presenca", "Membro", "Atividade", "Grupo" CASCADE`
   );
 
   const adultoId = randomUUID();

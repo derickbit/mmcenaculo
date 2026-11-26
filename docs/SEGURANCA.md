@@ -96,7 +96,7 @@ públicos, sempre faça uma inscrição de verdade e confira que ela apareceu no
   | Ver a lista de espera | ✓ | ✓ | ✓ |
   | Quadrantes | ✓ | ✓ | ✓ |
   | Excluir ficha, escrever notas internas, excluir da lista de espera | ✓ | ✓ | |
-  | Eventos, galeria, frequência (e a planilha de frequência) | ✓ | ✓ | |
+  | Eventos, galeria, frequência e grupos (e a planilha de frequência) | ✓ | ✓ | |
   | Criar e editar usuários (convites, cargos, senhas) | ✓ | | |
 
 - **Painel escondido:** quem não está logado vê "não encontrado" em qualquer endereço de `/painelmmc` (só `/painelmmc/login` aparece). O painel não é

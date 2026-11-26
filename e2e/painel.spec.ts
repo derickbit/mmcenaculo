@@ -212,3 +212,85 @@ test("cargos: a secretaria só mexe em fichas (edita e lê notas); a coordenaç�
   await contextoSec.close();
   await contextoCoord.close();
 });
+
+test("grupos pós-cenáculo: a coordenação cadastra os grupos, põe um membro neles, define coordenadores por ano; a secretaria não acessa", async ({ page, browser }) => {
+  await criarConta("coord-grupos", "senha-da-coord-123", "COORDENACAO");
+  await criarConta("sec-grupos", "senha-da-sec-123", "SECRETARIA");
+  await entrar(page, "coord-grupos", "senha-da-coord-123");
+  await expect(page).toHaveURL(/\/painelmmc$/);
+  await expect(page.getByRole("link", { name: "Grupos", exact: true })).toBeVisible();
+
+  // os 6 grupos da página Sobre, com dia, horário e local
+  await page.goto("/painelmmc/grupos");
+  await expect(page.getByText(/Nenhum grupo cadastrado ainda/)).toBeVisible();
+  await page.getByRole("button", { name: "Cadastrar os grupos da página Sobre" }).click();
+  await expect(page.getByText("6 grupo(s) cadastrado(s).")).toBeVisible();
+  const salve = page.getByRole("article", { name: "Salve Maria" });
+  await expect(salve).toContainText("Quarta-feira às 19h30 · Igreja Nossa Senhora de Fátima (R. Frederico Trebbi, 68)");
+  await expect(page.getByRole("article")).toHaveCount(6);
+
+  // repetir o botão não duplica nada
+  await page.getByRole("button", { name: "Cadastrar os grupos da página Sobre" }).click();
+  await expect(page.getByText("0 grupo(s) cadastrado(s).")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(6);
+
+  // um membro novo na frequência, marcado em dois grupos (os grupos vêm da tabela)
+  await page.goto("/painelmmc/frequencia");
+  await page.getByRole("button", { name: /Gerenciar Membros/ }).click();
+  await page.getByPlaceholder("Ex: João da Silva").fill("Ana Grupos");
+  await page.getByLabel("Salve Maria", { exact: true }).check();
+  await page.getByLabel("Gabaon", { exact: true }).check();
+  await page.getByRole("button", { name: "+ Adicionar Membro" }).click();
+  await expect(page.getByText("Membro cadastrado com sucesso!")).toBeVisible();
+
+  // sem marcar nenhum grupo, o cadastro é recusado
+  await page.getByPlaceholder("Ex: João da Silva").fill("Sem Grupo");
+  await page.getByRole("button", { name: "+ Adicionar Membro" }).click();
+  await expect(page.getByText(/Marque pelo menos um grupo/)).toBeVisible();
+
+  // a tela de grupos conta o membro e permite escolhê-lo como coordenador do ano
+  await page.goto("/painelmmc/grupos");
+  const salve2 = page.getByRole("article", { name: "Salve Maria" });
+  await expect(salve2).toContainText("1 membro(s)");
+  await salve2.getByLabel(/Membro para coordenar Salve Maria/).selectOption({ label: "Ana Grupos" });
+  await salve2.getByRole("button", { name: "Adicionar coordenador a Salve Maria" }).click();
+  await expect(salve2.getByRole("listitem").filter({ hasText: "Ana Grupos" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("article", { name: "Salve Maria" }).getByRole("listitem").filter({ hasText: "Ana Grupos" })).toBeVisible(); // ficou gravado
+
+  // outro ano começa sem coordenadores (eles mudam todo ano)
+  await page.getByRole("link", { name: /^\d{4}$/ }).first().click(); // o ano mais novo da lista
+  await expect(page).toHaveURL(/ano=\d{4}/);
+  await expect(page.getByRole("article", { name: "Salve Maria" })).toContainText("Nenhum coordenador definido para");
+
+  // editar o horário de um grupo
+  const cartaoSalve = page.getByRole("article", { name: "Salve Maria" });
+  await cartaoSalve.getByRole("button", { name: "Editar" }).click();
+  await cartaoSalve.getByLabel("Horário").fill("20h30");
+  await cartaoSalve.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Salve Maria" })).toContainText("Quarta-feira às 20h30");
+
+  // desativar o Gabaon: some do cadastro de membros novos (o histórico fica)
+  await page.getByRole("article", { name: "Gabaon" }).getByRole("button", { name: "Desativar" }).click();
+  await expect(page.getByRole("article", { name: "Gabaon" })).toContainText("Desativado");
+  await page.goto("/painelmmc/frequencia");
+  await page.getByRole("button", { name: /Gerenciar Membros/ }).click();
+  await expect(page.getByLabel("Salve Maria", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Gabaon", { exact: true })).toHaveCount(0);
+
+  // a planilha de frequência do grupo traz o nome do grupo no arquivo
+  const salveId = await consulta<{ id: string }>(`SELECT id FROM "Grupo" WHERE nome = 'Salve Maria'`);
+  const resposta = await page.request.get(`/api/painelmmc/exportar/frequencia?grupoId=${salveId[0].id}`);
+  expect(resposta.status()).toBe(200);
+  expect(resposta.headers()["content-disposition"]).toContain("Salve_Maria");
+
+  // a secretaria não vê o item no menu e, se digitar o endereço, volta para as inscrições
+  const contextoSec = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  const sec = await contextoSec.newPage();
+  await entrar(sec, "sec-grupos", "senha-da-sec-123");
+  await expect(sec).toHaveURL(/\/painelmmc$/);
+  await expect(sec.getByRole("link", { name: "Grupos", exact: true })).toHaveCount(0);
+  await sec.goto("/painelmmc/grupos");
+  await expect(sec).toHaveURL(/\/painelmmc$/);
+  await contextoSec.close();
+});

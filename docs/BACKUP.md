@@ -55,6 +55,16 @@ O comando mostra o banco de destino e pede para você digitar `sim`. A restaura�
 
 3. Aponte o site para o banco novo (variável `DATABASE_URL` na Vercel) e faça um novo deploy.
 
+## Antes de mudar a estrutura do banco
+
+Toda vez que uma migration **converter ou apagar dados** (não só criar tabela), faça um backup da produção **antes** de aplicá-la. Foi o caso da migration `4_grupos`: ela transforma o texto de grupos de cada membro ("Salve Maria, Gabaon") em ligações com a tabela de grupos e **remove a coluna antiga** `Membro.grupo`. Ela foi conferida num banco descartável com dados difíceis (espaços, maiúsculas, vírgula sem espaço, itens vazios, membro sem grupo) e não perdeu nenhum membro nem presença, mas o backup é o seguro:
+
+```powershell
+npm run backup
+```
+
+As tabelas novas (grupos, membros por grupo e coordenadores) entram no backup sozinhas, porque a lista de tabelas vem do próprio schema. Por isso a migration **não cadastra grupos de fábrica**: a restauração exige um banco vazio, e grupos criados pela migration quebrariam isso. Os grupos da página Sobre entram pelo botão da tela **Grupos**.
+
 ## O que fica de fora
 
 - Os contadores de limite de tentativas (login, inscrição). São passageiros e se recriam sozinhos.

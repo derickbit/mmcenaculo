@@ -32,14 +32,14 @@ describe("menu do painel", () => {
   it("a coordenação NÃO vê o item Usuários, mas vê o resto do menu", () => {
     abrir("COORDENACAO");
     expect(screen.queryByRole("link", { name: "Usuários" })).toBeNull();
-    for (const item of ["Gerenciar Eventos", "Inscrições", "Inscrições Kids", "Lista de Espera", "Galeria de Fotos", "Frequência e Presença"]) {
+    for (const item of ["Gerenciar Eventos", "Inscrições", "Inscrições Kids", "Lista de Espera", "Galeria de Fotos", "Frequência e Presença", "Grupos"]) {
       expect(screen.getByRole("link", { name: item })).toBeTruthy();
     }
   });
 
   it("o administrador vê todos os itens do menu", () => {
     abrir("ADMIN");
-    for (const item of ["Gerenciar Eventos", "Inscrições", "Inscrições Kids", "Lista de Espera", "Galeria de Fotos", "Frequência e Presença", "Usuários"]) {
+    for (const item of ["Gerenciar Eventos", "Inscrições", "Inscrições Kids", "Lista de Espera", "Galeria de Fotos", "Frequência e Presença", "Grupos", "Usuários"]) {
       expect(screen.getByRole("link", { name: item })).toBeTruthy();
     }
   });
@@ -49,7 +49,7 @@ describe("menu do painel", () => {
     for (const item of ["Inscrições", "Inscrições Kids", "Lista de Espera"]) {
       expect(screen.getByRole("link", { name: item })).toBeTruthy();
     }
-    for (const escondido of ["Gerenciar Eventos", "Galeria de Fotos", "Frequência e Presença", "Usuários"]) {
+    for (const escondido of ["Gerenciar Eventos", "Galeria de Fotos", "Frequência e Presença", "Grupos", "Usuários"]) {
       expect(screen.queryByRole("link", { name: escondido }), escondido).toBeNull();
     }
     expect(screen.getByText("carla · Secretaria")).toBeTruthy();

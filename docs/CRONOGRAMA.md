@@ -22,7 +22,7 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 | Ver a lista de espera | ✓ | ✓ | ✓ |
 | Quadrantes | ✓ | ✓ | ✓ |
 | Excluir ficha, escrever notas internas, excluir da lista de espera | ✓ | ✓ | |
-| Eventos, galeria, frequência (e a planilha de frequência) | ✓ | ✓ | |
+| Eventos, galeria, frequência e grupos (e a planilha de frequência) | ✓ | ✓ | |
 | Criar e editar usuários (convites, cargos, senhas) | ✓ | | |
 
 **Quadrante: de onde vêm as pessoas**
@@ -47,7 +47,7 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 | 1 | **Contador de inscrições X/50** + editor de meta no painel | `Evento.metaInscritos` | 🟨 feito e testado (335 testes passam; páginas públicas conferidas); falta conferir o painel logado no navegador |
 | 2 | **Papel SECRETARIA** (permissões por papel) | `Convite.papel` | ✅ feito e testado (corrigido: secretaria é o cargo mais restrito) |
 | 3 | **Editar fichas** (adulto e Kids) no painel | não | 🟨 feito e testado (429 testes + 25 e2e); falta você testar no navegador |
-| 4 | **Grupos pós-cenáculo** com coordenadores por ano; `Membro.grupo` vira relação (migrar valores atuais) | sim | ⬜ |
+| 4 | **Grupos pós-cenáculo** com coordenadores por ano; `Membro.grupo` vira relação (migrar valores atuais) | `Grupo`, `MembroGrupo`, `CoordenadorGrupo` | 🟨 feito e testado (501 testes + 26 e2e); falta você testar no navegador |
 | 5 | **Membros detalhados**: telefone, e-mail, cidade, nascimento (aniversário), instagram, nº do Cenáculo feito como número; editar na tela de frequência | sim | ⬜ |
 | 6 | **Sistema de quadrantes**: modelos Cenáculo e Cenaculão, montagem por seção, puxar inscritos e membros, linhas manuais | sim | ⬜ |
 | 7 | **Exportar o quadrante**: PDF com faixas coloridas e Excel formatado | não | ⬜ |
@@ -55,5 +55,9 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 e do 6 porque a secretaria é o cargo que só enxerga fichas e quadrantes.
 
 ## Pontos para decidir quando chegar a hora
+- Passo 4 (já no ar, para você olhar): a página pública `/sobre` tem dia, horário, local e coordenadores dos grupos **escritos à mão** (cartões). Esses 6 grupos agora são a base do botão da tela Grupos (o PDF 2025 era só exemplo). Falta decidir se a `/sobre` passa a ler a tabela, para existir uma fonte só.
+- Passo 4: o botão "Cadastrar os grupos da página Sobre" usa os 6 grupos dos cartões da página /sobre (o PDF 2025 era só exemplo). Os coordenadores de cada grupo ainda não foram cadastrados: dependem de os membros existirem; cadastre na tela Grupos.
+- Passo 4: ideia para depois, se ajudar na virada do ano: botão "copiar a coordenação do ano anterior" como ponto de partida.
+- Passo 5: a **edição dos grupos de um membro já cadastrado** (hoje só se escolhem os grupos ao cadastrar) entra junto da edição dos dados do membro.
 - Passo 5: como migrar o texto livre de `cenaculoFeito` ("83º Cenáculo") para número.
 - Passo 6: tela de montagem (escolher pessoa de uma lista com busca) e se o quadrante é salvo como rascunho até ser "fechado" para o evento.

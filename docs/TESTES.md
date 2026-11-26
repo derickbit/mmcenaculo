@@ -411,6 +411,30 @@ lista de espera), é mandada de volta às inscrições ao digitar eventos, galer
 frequência, edita a ficha, lê a nota automática e **não tem** Excluir nem campo de nota. Já a coordenação vê todos os itens, **tem** editar, excluir e
 nota, abre eventos e baixa a frequência, e só não consegue abrir Usuários.
 
+### 21. Grupos pós-cenáculo: `lib/grupos-regras.test.ts` (12), `lib/grupos.test.ts` (22, com banco), `app/painelmmc/grupos/actions.test.ts` (4, com banco), `GerenciadorGrupos.test.tsx` (19, de tela) e `app/painelmmc/frequencia/PainelAbasFrequencia.test.tsx` (9, de tela)
+
+Os grupos de oração da comunidade (Salve Maria, Gabaon...) deixaram de ser um texto no membro e viraram tabela, com coordenadores **por ano**. Não são os grupos internos do retiro (Nossa Senhora Rainha da Paz...), que serão seções do quadrante.
+
+*Regras sem banco* (`lib/grupos-regras.ts`): o nome vale como o mesmo grupo **sem diferenciar acento, maiúscula nem espaços** ("São Gabriel" = "sao  gabriel"); o dia só pode ser um dia da semana; limites de tamanho; o ano de coordenação vai de 2000 a 2100; o ano atual é o de **Brasília** (perto da virada, o de UTC seria outro). Os 6 grupos da página Sobre não se repetem e incluem os nomes que a frequência já usava.
+
+*Com banco* (`lib/grupos.ts`):
+- **Criar** recusa nome repetido (mesmo com outro acento ou caixa) e dado inválido sem gravar nada; **três cliques ao mesmo tempo criam um grupo só**.
+- **Editar** não aceita o nome de outro grupo, mas aceita mudar só as maiúsculas do próprio nome. Grupo excluído com a tela aberta volta com aviso, sem erro.
+- **Desativar** mantém membros e coordenadores. **Excluir** apaga o grupo e as ligações, mas **não as pessoas nem as presenças**; excluir um *membro* também o tira das coordenações.
+- **Coordenadores:** o mesmo membro pode coordenar em outro ano e em outro grupo; repetido no mesmo grupo e ano é recusado dizendo quem e quando; um grupo pode ter vários no mesmo ano; ano inválido, grupo ou membro inexistente não grava nada.
+- **Listas da tela:** coordenadores só do ano pedido, em ordem alfabética; os anos oferecidos juntam os que têm coordenadores, o atual e o próximo.
+- **Grupos da página Sobre:** cadastra os 6 e pode ser repetido sem duplicar; um grupo que já existe (mesmo com outro acento ou caixa) só é **completado** nos campos vazios, **sem sobrescrever** o que já estava preenchido, e os membros dele não são tocados.
+
+*As ações* (`grupos/actions.ts`): sem login ou como **secretaria**, nenhuma das 7 funciona e nada muda no banco; coordenação e administrador fazem o ciclo todo. Um teste de código confere que **toda** ação do arquivo começa com `exigirGestao()` (uma ação nova sem trava quebra o teste).
+
+*A tela de grupos:* mostra dia, horário, local, total de membros e coordenadores do ano; o seletor de coordenador não oferece quem já coordena; Excluir pergunta explicando o que some e o que fica, e lembra de Desativar; erros do servidor aparecem no cartão do grupo.
+
+*A tela de frequência* usa os grupos da tabela: a chamada e o cadastro de membros oferecem **só os grupos ativos** (o valor enviado é o id); quem está em vários grupos aparece em todos; o relatório lista **todos** os grupos (o desativado ainda tem história) e o link da planilha leva `grupoId`. Na planilha (`route.test.ts`), os grupos de cada membro saem por nome, o filtro é por id e um grupo inexistente dá 404.
+
+*A migration* `4_grupos` foi conferida à parte, num banco descartável, com dados antigos difíceis: grupos em minúscula, vírgula sem espaço, espaços nas pontas, item vazio ou repetido, membro sem grupo. Resultado: 5 grupos sem duplicar por caixa, cada membro ligado aos grupos certos, **nenhum membro nem presença perdido**, coluna antiga removida. O Prisma confirmou que as migrations produzem exatamente o schema (sem divergência).
+
+*No navegador* (`e2e/painel.spec.ts`): a coordenação cadastra os 6 grupos pelo botão (repetir não duplica), cadastra um membro em dois grupos (sem marcar nenhum é recusado), o grupo passa a contar o membro, ela o escolhe como coordenador (fica gravado ao recarregar), outro ano começa sem coordenadores, edita o horário, desativa um grupo (some do cadastro de membros), baixa a planilha do grupo; e a **secretaria** não vê o item no menu nem abre a página.
+
 ### Privacidade e consentimento (`lib/privacidade.test.ts`, `lib/inscricao.test.ts`, `app/api/inscricao/route.test.ts`, `app/inscricao/formularios.test.tsx`)
 
 - Os textos de consentimento (adulto e Kids) trazem o e-mail de contato e o prazo de guarda que vêm das mesmas constantes da página `/privacidade`, e dizem que a informação de saúde só serve para o cuidado no evento.
