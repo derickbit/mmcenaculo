@@ -44,9 +44,10 @@ async function principal(): Promise<number> {
     console.log(`  Inscrições de adultos: ${vencidos.inscricoes}`);
     console.log(`  Inscrições Kids:       ${vencidos.inscricoesKids}`);
     console.log(`  Notas internas:        ${vencidos.notas} (saem junto com as inscrições)`);
+    console.log(`  Quadrantes:            ${vencidos.quadrantes} (com as pessoas de cada um)`);
     console.log(`  Lista de espera:       ${vencidos.preCadastros}`);
 
-    const total = vencidos.inscricoes + vencidos.inscricoesKids + vencidos.preCadastros;
+    const total = vencidos.inscricoes + vencidos.inscricoesKids + vencidos.quadrantes + vencidos.preCadastros;
     if (total === 0) {
       console.log("\nNada para apagar.");
       return 0;

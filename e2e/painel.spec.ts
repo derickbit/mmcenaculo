@@ -343,3 +343,114 @@ test("membros detalhados: cadastra com contato e aniversário, edita os dados e 
   );
   expect(grupos.map((g) => g.nome)).toEqual(["Marta e Maria", "Salve Maria"]);
 });
+
+test("quadrantes: a secretaria cria o quadrante do Cenáculo e monta com membro, inscrito e pessoa de fora", async ({ page }) => {
+  await entrar(page, "sec-grupos", "senha-da-sec-123");
+  await expect(page).toHaveURL(/\/painelmmc$/);
+  await page.getByRole("link", { name: "Quadrantes", exact: true }).click();
+  await expect(page).toHaveURL(/\/painelmmc\/quadrantes$/);
+
+  // cria o quadrante do evento a partir do modelo do Cenáculo
+  await page.getByRole("button", { name: "Criar quadrante de Cenáculo E2E" }).click();
+  await expect(page).toHaveURL(/\/painelmmc\/quadrantes\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Equipe II – Contato" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Sineteira" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(22); // 1 + 5 + 8 + 2 + 6 seções do modelo
+
+  // um membro da comunidade na equipe, com função
+  const sineteira = page.getByRole("article", { name: "Sineteira" });
+  await sineteira.getByRole("button", { name: "Adicionar pessoa em Sineteira" }).click();
+  const painel = sineteira.getByRole("group", { name: "Adicionar pessoa em Sineteira" });
+  await painel.getByLabel("Pessoa").selectOption({ label: "Carla Detalhes" });
+  await painel.getByLabel("Função (opcional)").fill("Titular");
+  await painel.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(sineteira.getByRole("row", { name: /Carla Detalhes/ })).toContainText("Canguçu"); // cidade vem do cadastro dela
+  await expect(sineteira.getByRole("row", { name: /Carla Detalhes/ })).toContainText("20/05"); // aniversário, sem o ano
+
+  // um cursista (inscrito) em um grupo do retiro; ele some da lista de candidatos depois
+  const grupo1 = page.getByRole("article", { name: "Grupo 1" });
+  await grupo1.getByRole("button", { name: "Adicionar pessoa em Grupo 1" }).click();
+  const painelG = grupo1.getByRole("group", { name: "Adicionar pessoa em Grupo 1" });
+  await painelG.getByRole("button", { name: "Inscrito (cursista)" }).click();
+  await painelG.getByLabel("Pessoa").selectOption({ label: "Maria Painel" });
+  await painelG.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(grupo1.getByRole("row", { name: /Maria Painel/ })).toBeVisible();
+  await expect(painelG.getByLabel("Pessoa").locator("option")).toHaveCount(0);
+
+  // uma pessoa de fora (serviçal) digitada à mão
+  const servicais = page.getByRole("article", { name: "Serviçais" });
+  await servicais.getByRole("button", { name: "Adicionar pessoa em Serviçais" }).click();
+  const painelS = servicais.getByRole("group", { name: "Adicionar pessoa em Serviçais" });
+  await painelS.getByRole("button", { name: "Pessoa de fora" }).click();
+  await painelS.getByLabel("Nome", { exact: true }).fill("João de Fora");
+  await painelS.getByLabel("Telefone", { exact: true }).fill("53988887777");
+  await painelS.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(servicais.getByRole("row", { name: /João de Fora/ })).toContainText("(53) 98888-7777");
+
+  // renomear um grupo do retiro e trocar a cor da faixa; a seção do modelo não tem Renomear
+  await expect(sineteira.getByText("Renomear")).toHaveCount(0);
+  await grupo1.getByText("Renomear").click();
+  await grupo1.getByLabel("Novo nome da seção Grupo 1").fill("Nossa Senhora Aparecida");
+  await grupo1.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Nossa Senhora Aparecida" })).toBeVisible();
+
+  // tudo ficou gravado (recarregando a página)
+  await page.reload();
+  await expect(page.getByRole("article", { name: "Nossa Senhora Aparecida" }).getByRole("row", { name: /Maria Painel/ })).toBeVisible();
+  await expect(page.getByLabel("Função de Carla Detalhes")).toHaveValue("Titular");
+  await expect(page.getByRole("article", { name: "Serviçais" }).getByRole("row", { name: /João de Fora/ })).toBeVisible();
+
+  // tirar uma pessoa da lista não apaga o cadastro dela
+  await page.getByRole("button", { name: "Tirar Carla Detalhes de Sineteira" }).click();
+  await expect(page.getByRole("article", { name: "Sineteira" }).getByRole("row", { name: /Carla Detalhes/ })).toHaveCount(0);
+  expect((await consulta(`SELECT 1 FROM "Membro" WHERE nome = 'Carla Detalhes'`)).length).toBe(1);
+
+  // fora do login, o quadrante não abre
+  const sem = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin });
+  const anonimo = await sem.newPage();
+  const resposta = await anonimo.goto("/painelmmc/quadrantes");
+  expect(resposta?.status()).toBe(404); // o painel finge que não existe para quem não entrou
+  await expect(anonimo.getByText("Maria Painel")).toHaveCount(0);
+  await sem.close();
+});
+
+test("quadrantes: a coordenação cadastra um membro novo sem sair do quadrante e já o escolhe; a secretaria não vê esse botão", async ({ page, browser }) => {
+  await entrar(page, "coord-grupos", "senha-da-coord-123");
+  await expect(page).toHaveURL(/\/painelmmc$/);
+  await page.goto("/painelmmc/quadrantes");
+  await page.getByRole("link", { name: "Abrir quadrante" }).click();
+
+  const tesouraria = page.getByRole("article", { name: "Tesouraria" });
+  await tesouraria.getByRole("button", { name: "Adicionar pessoa em Tesouraria" }).click();
+  await tesouraria.getByText("Não achou? Cadastrar novo membro").click();
+
+  const janela = page.getByRole("dialog", { name: "Cadastrar novo membro" });
+  await janela.getByLabel("Nome completo").fill("Zélia Quadrante");
+  await janela.getByLabel("Cidade", { exact: true }).fill("Jaguarão");
+  await janela.getByLabel("Salve Maria", { exact: true }).check();
+  await janela.getByRole("button", { name: "Cadastrar membro" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // o membro novo já está selecionado na lista; é só confirmar
+  const painel = tesouraria.getByRole("group", { name: "Adicionar pessoa em Tesouraria" });
+  await expect(painel.getByLabel("Pessoa")).toHaveValue(/.+/);
+  await painel.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(tesouraria.getByRole("row", { name: /Zélia Quadrante/ })).toContainText("Jaguarão");
+
+  // ficou cadastrado de verdade (aparece também na frequência), com o grupo
+  const m = await consulta<{ n: number }>(
+    `SELECT count(*)::int AS n FROM "Membro" m JOIN "MembroGrupo" mg ON mg."membroId" = m.id JOIN "Grupo" g ON g.id = mg."grupoId" WHERE m.nome = 'Zélia Quadrante' AND g.nome = 'Salve Maria'`
+  );
+  expect(m[0].n).toBe(1);
+
+  // a secretaria monta quadrantes, mas não cadastra membros
+  const contexto = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  const sec = await contexto.newPage();
+  await entrar(sec, "sec-grupos", "senha-da-sec-123");
+  await expect(sec).toHaveURL(/\/painelmmc$/);
+  await sec.goto("/painelmmc/quadrantes");
+  await sec.getByRole("link", { name: "Abrir quadrante" }).click();
+  await sec.getByRole("button", { name: "Adicionar pessoa em Tesouraria" }).click();
+  await expect(sec.getByText("Não achou? Cadastrar novo membro")).toHaveCount(0);
+  await contexto.close();
+});

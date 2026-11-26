@@ -18,6 +18,7 @@ público lê está em `/privacidade` ([app/privacidade/page.tsx](../app/privacid
 | Lista de espera: nome, e-mail, telefone, tipo de retiro | `PreCadastro` | Coordenação | 1 ano depois do **cadastro** |
 | Notas internas da coordenação sobre uma inscrição | `Observacao` | Coordenação | apagadas junto com a inscrição |
 | Contas da coordenação: usuário e senha (só o hash) | `Usuario` | Administrador | enquanto a conta existir; conta desativada mantém o histórico das notas |
+| Quadrantes (lista de quem serve e de quem faz o retiro; as pessoas de fora do movimento são digitadas com nome, telefone, e-mail, cidade e nascimento) | `Quadrante`, `QuadranteSecao`, `QuadranteLinha` | Coordenação e secretaria | 1 ano depois do **fim do evento** (o `npm run lgpd:limpar` apaga o quadrante inteiro); a linha de um membro ou de um inscrito some quando o cadastro dele é apagado |
 | Membros e presenças (frequência dos grupos) | `Membro`, `Presenca` | Coordenação | enquanto a pessoa for membro; apagar o membro apaga o histórico dela |
 | Fotos da galeria | Cloudinary (o banco guarda só o endereço) | Público | enquanto a coordenação mantiver a foto no ar |
 | Cópias de segurança | Arquivos `backups/*.json` do `npm run backup` | Quem guarda o arquivo | 1 ano, depois descartar (ver seção 4) |

@@ -449,6 +449,24 @@ O membro ganhou telefone, e-mail, cidade, data de nascimento (de onde sai o aniv
 
 *No navegador* (`e2e/painel.spec.ts`): a coordenação cadastra um membro com contato e aniversário (aparecem no cartão), a edição recusa e-mail inválido sem fechar, e ao salvar a cidade nova e o segundo grupo ficam gravados no banco.
 
+### 23. Quadrantes: `lib/quadrantes-regras.test.ts` (12), `lib/quadrantes.test.ts` (16, com banco), `app/painelmmc/quadrantes/MontagemQuadrante.test.tsx` (21, de tela) e `lib/retencao.test.ts`
+
+O quadrante é a lista de quem serve e de quem faz o retiro, em seções com faixa colorida. Um por evento (só Cenáculo e Cenaculão). Cursistas vêm das inscrições, equipes dos membros e serviçais de fora do movimento são digitados.
+
+*Modelos e regras:* o Cenáculo nasce com as seções do documento (Orientador; Equipe de Serviço; Equipe II – Contato; Equipe III – Intercessão; Grupos 1 a 6), só os grupos do retiro se renomeiam e se excluem; o Cenaculão nasce com Orientador, Conselho Gestor, Assistentes e Serviçais, e os grupos se criam na hora. Colunas por tipo (Cenáculo: nome, telefone, cidade, e-mail, aniversário; Cenaculão: nome, telefone, aniversário, Cenáculo feito). Cor só em #rrggbb; nome de seção e função com limites; a pessoa de fora precisa só do nome.
+
+*Com banco:* criar recusa evento inexistente, Kids e repetido (**dois cliques criam um quadrante só**); o membro pode servir em várias seções, mas não duas vezes na mesma; o inscrito precisa ser do **mesmo evento** e aparece uma vez só no quadrante; os dados exibidos vêm sempre do cadastro (editar o membro reflete no quadrante); o número do Cenáculo do inscrito sai da ficha ("Fez o 82º" → 82); membro e inscrito só mudam de função (dados se editam na ficha); remover da lista **não apaga o cadastro**; apagar o membro ou a inscrição tira a pessoa do quadrante; excluir o evento apaga o quadrante.
+
+*Limpeza da LGPD* (`retencao.test.ts`): o quadrante de um evento com mais de 1 ano é apagado junto com as pessoas de fora que ele guardava; o de um evento recente fica.
+
+*A tela de montagem:* mostra blocos, colunas do modelo, aniversário sem ano; seção do modelo sem Renomear/Excluir; troca de cor; excluir grupo pede confirmação; a função se edita no lugar; a busca de pessoa ignora acento e não oferece quem já está na seção; inscritos e pessoa de fora têm abas próprias (telefone com máscara); erros do servidor aparecem sem fechar o painel.
+
+*Cadastro rápido de membro:* na aba Membro, "Não achou? Cadastrar novo membro" abre uma janela (dados e grupos); ao salvar, o membro já entra **selecionado** na lista de todas as seções. É só da gestão (admin e coordenação): a secretaria não vê o botão e a ação recusa (teste de código).
+
+*Permissões:* os três cargos usam; um teste de código confere que **toda** ação de quadrantes começa com `exigirSessao()`. Sem login o painel responde "não encontrado".
+
+*No navegador* (`e2e/painel.spec.ts`): a coordenação cadastra um membro dentro do quadrante e o escolhe; a **secretaria** cria o quadrante do Cenáculo (22 seções), põe um membro com função (cidade e aniversário vêm do cadastro), um cursista em um grupo (some da lista depois), uma pessoa de fora, renomeia um grupo, recarrega e tudo continua lá, e tirar da lista não apaga o membro.
+
 ### Privacidade e consentimento (`lib/privacidade.test.ts`, `lib/inscricao.test.ts`, `app/api/inscricao/route.test.ts`, `app/inscricao/formularios.test.tsx`)
 
 - Os textos de consentimento (adulto e Kids) trazem o e-mail de contato e o prazo de guarda que vêm das mesmas constantes da página `/privacidade`, e dizem que a informação de saúde só serve para o cuidado no evento.

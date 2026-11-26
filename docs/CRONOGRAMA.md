@@ -49,7 +49,7 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 | 3 | **Editar fichas** (adulto e Kids) no painel | não | 🟨 feito e testado (429 testes + 25 e2e); falta você testar no navegador |
 | 4 | **Grupos pós-cenáculo** com coordenadores por ano; `Membro.grupo` vira relação (migrar valores atuais) | `Grupo`, `MembroGrupo`, `CoordenadorGrupo` | 🟨 feito e testado (501 testes + 26 e2e); falta você testar no navegador |
 | 5 | **Membros detalhados**: telefone, e-mail, cidade, nascimento (aniversário), instagram, nº do Cenáculo feito como número; editar na tela de frequência (dados e grupos) | colunas novas em `Membro`; `cenaculoFeito` vira número | 🟨 feito e testado (530 testes + 27 e2e); falta você testar no navegador |
-| 6 | **Sistema de quadrantes**: modelos Cenáculo e Cenaculão, montagem por seção, puxar inscritos e membros, linhas manuais | sim | ⬜ |
+| 6 | **Sistema de quadrantes**: modelos Cenáculo e Cenaculão, montagem por seção, puxar inscritos e membros, linhas manuais | `Quadrante`, `QuadranteSecao`, `QuadranteLinha` | 🟨 feito e testado (583 testes + 29 e2e); falta você testar no navegador |
 | 7 | **Exportar o quadrante**: PDF com faixas coloridas e Excel formatado | não | ⬜ |
 
 Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 e do 6 porque a secretaria é o cargo que só enxerga fichas e quadrantes.
@@ -60,4 +60,7 @@ Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 e
 - Passo 4: ideia para depois, se ajudar na virada do ano: botão "copiar a coordenação do ano anterior" como ponto de partida.
 - Passo 5 (resolvido): a migration `5_membros_detalhes` converte o texto antigo de `cenaculoFeito` no primeiro número de até 3 dígitos que ele tiver ("83º Cenáculo" → 83); sem número, fica vazio. Antes de aplicar em produção, rode `npm run backup`.
 - Passo 5: só o nome é obrigatório; os membros antigos ficam sem os dados novos até alguém editar. A planilha de frequência traz também telefone, e-mail, cidade, data de nascimento e Instagram.
-- Passo 6: tela de montagem (escolher pessoa de uma lista com busca) e se o quadrante é salvo como rascunho até ser "fechado" para o evento.
+- Passo 6: os 6 grupos do retiro do Cenáculo nascem como "Grupo 1" a "Grupo 6" (renomeáveis) porque os nomes de Nossa Senhora não estavam registrados. **Quais são os 6 nomes?** Dá para já nascerem com eles.
+- Passo 6: o quadrante é sempre editável (não há "fechar"). A linha de uma pessoa de fora só se edita removendo e adicionando de novo na tela (o servidor já aceita editar).
+- Passo 6: o quadrante some junto com o evento e pelo `lgpd:limpar` 1 ano depois do fim do evento (guarda dados de gente de fora).
+- Passo 7 (a seguir): a página "GRUPOS – 2025" do PDF usa os coordenadores por ano (tabela do passo 4); a exportação decide se entra.

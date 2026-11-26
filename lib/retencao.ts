@@ -4,6 +4,7 @@ import { PRAZO_GUARDA_MESES } from "./privacidade";
 // Regra de guarda dos dados (LGPD), usada pelo script scripts/lgpd-limpar.ts.
 // - Inscrições (adultos e Kids): apagadas PRAZO_GUARDA_MESES depois do FIM do evento (início + duração em dias).
 //   As notas internas ligadas a elas saem junto (o banco apaga em cascata).
+// - Quadrantes dos eventos vencidos (têm dados de pessoas de fora do movimento); as pessoas dos quadrantes saem junto.
 // - Lista de espera: apagada PRAZO_GUARDA_MESES depois do cadastro.
 // O evento em si (nome, data, fotos) não é dado pessoal e fica. Contas da coordenação e membros/frequência têm outra regra (docs/LGPD.md).
 // Usa imports relativos (sem "@/") para poder rodar fora do Next, e recebe o Prisma de fora.
@@ -27,6 +28,7 @@ export type Vencidos = {
   inscricoes: number;
   inscricoesKids: number;
   notas: number;
+  quadrantes: number;
   preCadastros: number;
 };
 
@@ -44,16 +46,17 @@ export async function levantarVencidos(prisma: PrismaClient, agora: Date = new D
     .filter((e) => e.fim.getTime() < limite.getTime());
   const eventoIds = eventos.map((e) => e.id);
 
-  const [inscricoes, inscricoesKids, notas, preCadastros] = await Promise.all([
+  const [inscricoes, inscricoesKids, notas, quadrantes, preCadastros] = await Promise.all([
     prisma.inscricao.count({ where: { eventoId: { in: eventoIds } } }),
     prisma.inscricaoKids.count({ where: { eventoId: { in: eventoIds } } }),
     prisma.observacao.count({
       where: { OR: [{ inscricao: { eventoId: { in: eventoIds } } }, { inscricaoKids: { eventoId: { in: eventoIds } } }] },
     }),
+    prisma.quadrante.count({ where: { eventoId: { in: eventoIds } } }),
     prisma.preCadastro.count({ where: { criadoEm: { lt: limite } } }),
   ]);
 
-  return { limite, eventos, inscricoes, inscricoesKids, notas, preCadastros };
+  return { limite, eventos, inscricoes, inscricoesKids, notas, quadrantes, preCadastros };
 }
 
 // Apaga o que passou do prazo, numa transação (ou apaga tudo, ou nada). Devolve o que foi levantado antes de apagar.
@@ -64,6 +67,7 @@ export async function apagarVencidos(prisma: PrismaClient, agora: Date = new Dat
   await prisma.$transaction([
     prisma.inscricao.deleteMany({ where: { eventoId: { in: eventoIds } } }), // as notas saem em cascata
     prisma.inscricaoKids.deleteMany({ where: { eventoId: { in: eventoIds } } }),
+    prisma.quadrante.deleteMany({ where: { eventoId: { in: eventoIds } } }), // seções e pessoas saem em cascata
     prisma.preCadastro.deleteMany({ where: { criadoEm: { lt: vencidos.limite } } }),
   ]);
   return vencidos;

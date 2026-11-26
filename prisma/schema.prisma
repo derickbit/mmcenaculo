@@ -24,6 +24,7 @@ model Evento {
   inscricoes   Inscricao[]  
   inscricoesKids InscricaoKids[]
   fotos        Foto[]       
+  quadrante    Quadrante?
 }
 
 model Foto {
@@ -59,6 +60,7 @@ model Inscricao {
   observacoes         Observacao[] 
 
   @@unique([email, eventoId])
+  quadrantesLinhas QuadranteLinha[]
 }
 
 // Inscrição do Cenáculo Kids. Fica separada da inscrição de adultos de propósito:
@@ -129,6 +131,7 @@ model Membro {
   criadoEm       DateTime   @default(now())
 
   presencas      Presenca[] // Ligação mágica do Prisma
+  quadrantesLinhas QuadranteLinha[] // onde a pessoa aparece nas equipes dos quadrantes
   grupos         MembroGrupo[]       // grupos pós-cenáculo de que a pessoa participa (pode ser mais de um)
   coordenacoes   CoordenadorGrupo[]  // grupos que ela coordenou, ano a ano
 }
@@ -245,4 +248,59 @@ model Convite {
   // Vazio = convite para criar uma conta nova.
   usuarioAlvoId String?
   alvo          Usuario?  @relation("ConviteAlvo", fields: [usuarioAlvoId], references: [id])
+}
+
+// ---------- Quadrantes (lista de quem serve e de quem faz o retiro) ----------
+// Um quadrante por evento (Cenáculo ou Cenaculão). As pessoas vêm de Membro (equipes), de Inscricao (cursistas) ou são digitadas
+// (serviçais de fora do movimento). Quando o membro ou a inscrição é apagada (inclusive pela limpeza da LGPD), a linha some junto.
+model Quadrante {
+  id            String   @id @default(uuid())
+  eventoId      String   @unique
+  evento        Evento   @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  tipo          String   // CENACULO ou CENACULAO (modelo que criou as seções)
+  criadoEm      DateTime @default(now())
+  atualizadoEm  DateTime @updatedAt
+
+  secoes        QuadranteSecao[]
+}
+
+model QuadranteSecao {
+  id          String   @id @default(uuid())
+  quadranteId String
+  quadrante   Quadrante @relation(fields: [quadranteId], references: [id], onDelete: Cascade)
+  bloco       String?  // título do bloco a que pertence (ex.: "Equipe II – Contato"); seções do mesmo bloco ficam juntas
+  nome        String
+  cor         String   // cor da faixa, ex.: "#1e3a8a"
+  tipo        String   // ORIENTADOR, EQUIPE, GRUPO ou SERVICAIS
+  fixa        Boolean  @default(false) // vinda do modelo: o nome não muda e a seção não se exclui
+  ordem       Int
+
+  linhas      QuadranteLinha[]
+
+  @@index([quadranteId, ordem])
+}
+
+model QuadranteLinha {
+  id          String   @id @default(uuid())
+  secaoId     String
+  secao       QuadranteSecao @relation(fields: [secaoId], references: [id], onDelete: Cascade)
+  ordem       Int
+  funcao      String?  // ex.: "Monitor", "Coordenador"
+
+  membroId    String?
+  membro      Membro?    @relation(fields: [membroId], references: [id], onDelete: Cascade)
+  inscricaoId String?
+  inscricao   Inscricao? @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+
+  // Só para linhas digitadas (sem membro nem inscrição), como os serviçais de fora do movimento.
+  nome           String?
+  telefone       String?
+  email          String?
+  cidade         String?
+  dataNascimento DateTime? @db.Date
+  cenaculoFeito  Int?
+
+  @@index([secaoId, ordem])
+  @@index([membroId])
+  @@index([inscricaoId])
 }

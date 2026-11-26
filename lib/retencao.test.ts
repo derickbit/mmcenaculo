@@ -65,6 +65,11 @@ describe.skipIf(!urlTeste)("apagar o que passou do prazo (banco de testes)", () 
         },
       });
     }
+    for (const chave of ["antigo", "futuro"]) {
+      await prisma.quadrante.create({
+        data: { eventoId: ids[chave], tipo: "CENACULAO", secoes: { create: [{ nome: "Serviçais", cor: "#0f766e", tipo: "SERVICAIS", ordem: 0, linhas: { create: [{ nome: `Fora ${chave}`, ordem: 0 }] } }] } },
+      });
+    }
     await prisma.preCadastro.create({ data: { nome: `Velho ${sufixo}`, email: `velho.${sufixo}@teste.com`, telefone: "(53) 99999-9999", criadoEm: new Date("2026-01-01") } });
     await prisma.preCadastro.create({ data: { nome: `Novo ${sufixo}`, email: `novo.${sufixo}@teste.com`, telefone: "(53) 99999-9999", criadoEm: new Date("2027-05-01") } });
   });
@@ -84,6 +89,7 @@ describe.skipIf(!urlTeste)("apagar o que passou do prazo (banco de testes)", () 
     expect(v.inscricoes).toBeGreaterThanOrEqual(2);
     expect(v.inscricoesKids).toBeGreaterThanOrEqual(1);
     expect(v.notas).toBeGreaterThanOrEqual(2);
+    expect(v.quadrantes).toBeGreaterThanOrEqual(1);
     expect(v.preCadastros).toBeGreaterThanOrEqual(1);
 
     expect(await prisma.inscricao.count({ where: { eventoId: { in: Object.values(ids) } } })).toBe(4); // nada foi apagado
@@ -103,6 +109,11 @@ describe.skipIf(!urlTeste)("apagar o que passou do prazo (banco de testes)", () 
 
     const espera = (await prisma.preCadastro.findMany({ where: { email: { endsWith: `.${sufixo}@teste.com` } }, select: { nome: true } })).map((p) => p.nome);
     expect(espera).toEqual([`Novo ${sufixo}`]);
+
+    // o quadrante do evento vencido saiu (com as pessoas de fora); o do evento futuro fica
+    const quadrantes = await prisma.quadrante.findMany({ where: { eventoId: { in: Object.values(ids) } }, select: { eventoId: true } });
+    expect(quadrantes.map((q) => q.eventoId)).toEqual([ids.futuro]);
+    expect(await prisma.quadranteLinha.count({ where: { nome: "Fora antigo" } })).toBe(0);
 
     expect(await prisma.evento.count({ where: { id: { in: Object.values(ids) } } })).toBe(4); // o evento em si fica
   });

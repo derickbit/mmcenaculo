@@ -70,6 +70,25 @@ describe("as áreas de gestão exigem o cargo certo", () => {
     }
   });
 
+  it("quadrantes: toda ação começa conferindo a sessão (os três cargos usam, mas nunca sem login)", () => {
+    const fonte = readFileSync(path.join(RAIZ_PAGINAS, "quadrantes", "actions.ts"), "utf8");
+    const partes = fonte.split(/(?=export async function )/).filter((p) => p.startsWith("export async function "));
+    expect(partes.length, "encontrou as ações de quadrantes").toBeGreaterThanOrEqual(9);
+    for (const parte of partes) {
+      const nome = /export async function (\w+)/.exec(parte)![1];
+      const primeira = /await (\w+)\(/.exec(parte);
+      expect(primeira, `${nome} precisa começar conferindo a sessão`).not.toBeNull();
+      expect(primeira![1], `${nome}: a primeira coisa deve ser exigirSessao()`).toBe("exigirSessao");
+    }
+  });
+
+  it("cadastro rápido de membro no quadrante é só da gestão (secretaria não cadastra membros)", () => {
+    const fonte = readFileSync(path.join(RAIZ_PAGINAS, "quadrantes", "novo-membro-actions.ts"), "utf8");
+    const partes = fonte.split(/(?=export async function )/).filter((p) => p.startsWith("export async function "));
+    expect(partes.length).toBeGreaterThanOrEqual(1);
+    for (const parte of partes) expect(/await (\w+)\(/.exec(parte)![1]).toBe("exigirGestao");
+  });
+
   it.each(["page.tsx", "espera/page.tsx"])("%s: quem vê a página nem sempre exclui (a exclusão pede gestão)", (nome) => {
     const fonte = fonteDe(nome);
     expect(fonte).toMatch(/await exigirSessaoPagina\(\)/); // a secretaria entra para ver

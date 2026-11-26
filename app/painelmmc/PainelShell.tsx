@@ -37,6 +37,7 @@ export default function PainelShell({
     { href: "/painelmmc", texto: "Inscrições", ativo: pathname === "/painelmmc" },
     { href: "/painelmmc/kids", texto: "Inscrições Kids", ativo: pathname.includes("/kids") },
     { href: "/painelmmc/espera", texto: "Lista de Espera", ativo: pathname.includes("/espera") },
+    { href: "/painelmmc/quadrantes", texto: "Quadrantes", ativo: pathname.includes("/quadrantes") },
     ...(gere
       ? [
           { href: "/painelmmc/galeria", texto: "Galeria de Fotos", ativo: pathname.includes("/galeria") },
