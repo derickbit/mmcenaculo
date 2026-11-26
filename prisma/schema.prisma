@@ -144,6 +144,9 @@ model Grupo {
   dia       String?  // dia da semana em que se reúne, ex.: "Quarta-feira"
   horario   String?  // ex.: "19h30"
   local     String?  // ex.: "Casa da Zilda"
+  descricao String?  // texto curto que aparece na página pública /sobre (ex.: "Adoração ao Santíssimo...")
+  restrito  Boolean  @default(false) // "restrito para Cenantes": aviso na página pública
+  imagem    String?  // arte do cartão na página pública (caminho em /public/images), opcional
   ativo     Boolean  @default(true) // grupo desativado some das listas novas, mas o histórico fica
   criadoEm  DateTime @default(now())
 

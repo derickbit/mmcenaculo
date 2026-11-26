@@ -55,7 +55,7 @@ Cada passo só começa com a permissão do Derick. Marcação: ⬜ a fazer · �
 Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 e do 6 porque a secretaria é o cargo que só enxerga fichas e quadrantes.
 
 ## Pontos para decidir quando chegar a hora
-- Passo 4 (já no ar, para você olhar): a página pública `/sobre` tem dia, horário, local e coordenadores dos grupos **escritos à mão** (cartões). Esses 6 grupos agora são a base do botão da tela Grupos (o PDF 2025 era só exemplo). Falta decidir se a `/sobre` passa a ler a tabela, para existir uma fonte só.
+- Passo 4 (resolvido depois dos 7 passos): a página pública `/sobre` agora **lê os grupos do banco** (a mesma tabela da tela Grupos): dia, horário, local, descrição, aviso "restrito para Cenantes", arte do cartão e a coordenação do ano atual **com o contato de cada coordenador** (primeiro nome, telefone, WhatsApp e e-mail do cadastro dele, para quem quer participar falar com o grupo). Só aparecem os grupos ativos, na ordem de sempre. As imagens dos cartões continuam (têm dia e horário escritos dentro; depois entram imagens sem texto). Migration `7_grupos_pagina_publica` (3 colunas novas em `Grupo`). Se o banco ainda não tem nenhum grupo ativo, a página mostra os 6 de fábrica, para nunca ficar vazia.
 - Passo 4: o botão "Cadastrar os grupos da página Sobre" usa os 6 grupos dos cartões da página /sobre (o PDF 2025 era só exemplo). Os coordenadores de cada grupo ainda não foram cadastrados: dependem de os membros existirem; cadastre na tela Grupos.
 - Passo 4: ideia para depois, se ajudar na virada do ano: botão "copiar a coordenação do ano anterior" como ponto de partida.
 - Passo 5 (resolvido): a migration `5_membros_detalhes` converte o texto antigo de `cenaculoFeito` no primeiro número de até 3 dígitos que ele tiver ("83º Cenáculo" → 83); sem número, fica vazio. Antes de aplicar em produção, rode `npm run backup`.
@@ -65,3 +65,13 @@ Ordem por dependência: 4 e 5 alimentam o 6; o 7 fecha o 6. O 2 vem antes do 3 e
 - Passo 6: o quadrante é sempre editável (não há "fechar"). A linha de uma pessoa de fora só se edita removendo e adicionando de novo na tela (o servidor já aceita editar).
 - Passo 6: o quadrante some junto com o evento e pelo `lgpd:limpar` 1 ano depois do fim do evento (guarda dados de gente de fora).
 - Passo 7 (a seguir): a página "GRUPOS – 2025" do PDF usa os coordenadores por ano (tabela do passo 4); a exportação decide se entra.
+
+## Revisão visual do site (depois dos 7 passos)
+Todas as páginas (públicas e do painel) foram conferidas em computador (1440 px) e celular (390 px), com captura de tela, checagem automática de estouro horizontal, imagens quebradas e erros de console. Ajustes feitos:
+- **Sobre:** a faixa "Ainda não viveu o Cenáculo?" agora encosta no rodapé (sobrava uma faixa branca por causa de um espaçamento do `main`); o texto justificado só vale em tela larga (no celular abria buracos entre as palavras).
+- **Início:** sem mudança (o logo ficou como era; uma tentativa de selo redondo foi desfeita).
+- **404:** página própria, em português e no estilo do site (a padrão do Next era em inglês). É também o que aparece para quem digita um endereço do painel sem estar logado.
+- **Quadrantes:** colunas com largura fixa e alinhadas entre as seções; no celular a tabela rola de lado em vez de espremer os nomes; a página não estoura mais a largura.
+- **Inscrições (painel):** mostra 40 por vez com "Mostrar mais" (com 115 inscritos a página tinha ~22 mil pixels de altura); buscar ou filtrar volta ao começo.
+- **Frequência (celular):** texto do campo de busca encurtado (aparecia cortado).
+- Sem problemas encontrados em: Calendário, Galeria, Privacidade, Inscrição (adulto e Kids), Login, Eventos, Grupos, Usuários, Lista de Espera, Kids.

@@ -22,14 +22,16 @@ const atualizar = () => {
   revalidatePath("/painelmmc/frequencia");
 };
 
-export async function criar(entrada: { nome: string; dia: string; horario: string; local: string }): Promise<Resultado> {
+type EntradaGrupo = { nome: string; dia: string; horario: string; local: string; descricao?: string; restrito?: boolean };
+
+export async function criar(entrada: EntradaGrupo): Promise<Resultado> {
   await exigirGestao();
   const r = await criarGrupo(entrada);
   atualizar();
   return r;
 }
 
-export async function editar(id: string, entrada: { nome: string; dia: string; horario: string; local: string }): Promise<Resultado> {
+export async function editar(id: string, entrada: EntradaGrupo): Promise<Resultado> {
   await exigirGestao();
   const r = await editarGrupo(id, entrada);
   atualizar();

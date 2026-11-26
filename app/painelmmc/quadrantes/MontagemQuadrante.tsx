@@ -30,6 +30,10 @@ const entrada = "w-full p-2 border border-gray-300 rounded text-sm bg-white outl
 const botaoPrimario = "bg-cenaculo-blue text-white font-bold text-sm px-4 py-2 rounded hover:bg-[#1a1d7a] disabled:opacity-50 transition";
 const botaoLeve = "text-xs font-bold text-cenaculo-blue border border-cenaculo-blue/40 px-3 py-1.5 rounded hover:bg-cenaculo-blue hover:text-white transition";
 
+// Larguras relativas das colunas (iguais em todas as seções, para as colunas ficarem alinhadas de uma seção para a outra).
+const LARGURA_DA_COLUNA: Record<string, number> = { nome: 30, telefone: 16, cidade: 13, email: 22, aniversario: 10, cenaculo: 10, funcao: 13, acoes: 4 };
+const somaLarguras = (colunas: Coluna[]) => colunas.reduce((t, c) => t + LARGURA_DA_COLUNA[c], 0) + LARGURA_DA_COLUNA.funcao + LARGURA_DA_COLUNA.acoes;
+
 function valorDaColuna(c: Coluna, p: Pessoa): string {
   switch (c) {
     case "nome": return p.nome;
@@ -172,8 +176,13 @@ function Secao({ secao, colunas, membros, inscritos, a, rodar, novoCadastro }: C
         {secao.linhas.length === 0 ? (
           <p className="text-sm text-gray-400 italic mb-3">Ninguém nesta seção ainda.</p>
         ) : (
-          <div className="overflow-x-auto mb-3">
-            <table className="w-full text-sm text-left">
+          <div className="relative overflow-x-auto mb-3">
+            <table className="w-full min-w-[680px] table-fixed text-sm text-left">
+              <colgroup>
+                {[...colunas, "funcao", "acoes"].map((c) => (
+                  <col key={c} style={{ width: `${(LARGURA_DA_COLUNA[c] / somaLarguras(colunas)) * 100}%` }} />
+                ))}
+              </colgroup>
               <thead>
                 <tr className="text-xs text-gray-500 border-b">
                   {colunas.map((c) => (
@@ -187,7 +196,7 @@ function Secao({ secao, colunas, membros, inscritos, a, rodar, novoCadastro }: C
                 {secao.linhas.map((l) => (
                   <tr key={l.id} className="border-b border-gray-100 last:border-0">
                     {colunas.map((c) => (
-                      <td key={c} className="py-1.5 pr-3 text-gray-800 break-words">
+                      <td key={c} className={`py-1.5 pr-3 text-gray-800 ${c === "email" ? "break-all" : "break-words"}`}>
                         {valorDaColuna(c, l.pessoa) || <span className="text-gray-300">-</span>}
                         {c === "nome" && l.pessoa.origem === "MANUAL" && <span className="ml-1 text-[10px] text-gray-400">(de fora)</span>}
                       </td>

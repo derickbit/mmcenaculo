@@ -9,6 +9,7 @@ import type { InscricaoAdmin } from "./tipos";
 import { idadeEm } from "@/lib/kids";
 
 const SO_DIGITOS = /\D/g;
+const POR_PAGINA = 40; // inscrições mostradas de cada vez
 
 type Ordem = "RECENTES" | "ANTIGAS" | "A_Z" | "Z_A";
 
@@ -27,6 +28,7 @@ export default function TabelaInscritos({
   const [filtroParoquia, setFiltroParoquia] = useState("");
   // 🔴 AGORA O PADRÃO É POR DATA MAIS RECENTE
   const [ordem, setOrdem] = useState<Ordem>("RECENTES");
+  const [limite, setLimite] = useState(POR_PAGINA); // quantas inscrições aparecem (o resto vem em "Mostrar mais")
 
   const paroquiasDisponiveis = useMemo(() => {
     const lista = inscricoes.map((i) => i.paroquiaAtuante).filter((p): p is string => !!p && p.trim() !== "");
@@ -71,12 +73,12 @@ export default function TabelaInscritos({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
         <div>
           <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Buscar (nome, e-mail, telefone ou cidade):</label>
-          <input type="text" value={buscaNome} onChange={(e) => setBuscaNome(e.target.value)} placeholder="Digite para buscar..." className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold outline-none" />
+          <input type="text" value={buscaNome} onChange={(e) => { setBuscaNome(e.target.value); setLimite(POR_PAGINA); }} placeholder="Digite para buscar..." className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold outline-none" />
         </div>
 
         <div>
           <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Filtrar por Paróquia:</label>
-          <select value={filtroParoquia} onChange={(e) => setFiltroParoquia(e.target.value)} className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold bg-white outline-none">
+          <select value={filtroParoquia} onChange={(e) => { setFiltroParoquia(e.target.value); setLimite(POR_PAGINA); }} className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold bg-white outline-none">
             <option value="">Todas as Paróquias</option>
             {paroquiasDisponiveis.map((paroquia) => <option key={paroquia} value={paroquia}>{paroquia}</option>)}
           </select>
@@ -84,7 +86,7 @@ export default function TabelaInscritos({
 
         <div>
           <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Ordenar por:</label>
-          <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold bg-white outline-none font-semibold text-gray-700">
+          <select value={ordem} onChange={(e) => { setOrdem(e.target.value as Ordem); setLimite(POR_PAGINA); }} className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold bg-white outline-none font-semibold text-gray-700">
             <option value="RECENTES">Data: Mais Recentes</option>
             <option value="ANTIGAS">Data: Mais Antigas</option>
             <option value="A_Z">Nome: A → Z</option>
@@ -112,7 +114,7 @@ export default function TabelaInscritos({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 block md:table-row-group">
-              {inscricoesProcessadas.map((inscricao) => (
+              {inscricoesProcessadas.slice(0, limite).map((inscricao) => (
                 <tr key={inscricao.id} className="block md:table-row py-2 md:py-0 hover:bg-gray-50 transition-colors">
                   <td className="block md:table-cell px-4 py-3 md:p-4 align-top md:w-1/3">
                     <div className="font-extrabold text-cenaculo-blue text-lg">{inscricao.nomeCompleto}</div>
@@ -163,6 +165,17 @@ export default function TabelaInscritos({
           </table>
         </div>
       </div>
+
+      {inscricoesProcessadas.length > limite && (
+        <div className="mt-4 flex flex-col items-center gap-1">
+          <p className="text-sm text-gray-500">
+            Mostrando {limite} de {inscricoesProcessadas.length} inscrições
+          </p>
+          <button type="button" onClick={() => setLimite((l) => l + POR_PAGINA)} className="bg-white border border-cenaculo-blue text-cenaculo-blue font-bold px-6 py-2.5 rounded-lg hover:bg-cenaculo-blue hover:text-white transition">
+            Mostrar mais {Math.min(POR_PAGINA, inscricoesProcessadas.length - limite)}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

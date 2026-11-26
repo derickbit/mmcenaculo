@@ -481,6 +481,18 @@ O quadrante é a lista de quem serve e de quem faz o retiro, em seções com fai
 
 *No navegador:* os botões Ver PDF / Baixar PDF / Baixar Excel levam a arquivos de verdade, e desmarcar "Incluir a página Grupos" muda o link.
 
+### 25. Página Sobre lendo os grupos do banco: `lib/grupos-publico.test.ts` (10, 2 com banco), `app/sobre/GruposPosCenaculo.test.tsx` (4, de tela), `lib/grupos-regras.test.ts` e `GerenciadorGrupos.test.tsx`
+
+O grupo ganhou **descrição**, **restrito para Cenantes** e **imagem** do cartão. A tela Grupos edita a descrição e o aviso; os 6 grupos de fábrica já trazem os textos da página.
+
+*Regras:* a descrição vai até 200 caracteres e vazia vira nula; `restrito` só vale se vier exatamente `true`; os 6 grupos de fábrica têm descrição e arte e só Salve Maria e Marta e Maria são restritos. A tela envia descrição e restrito junto.
+
+*Dados da página:* coordenação pelo **primeiro nome** (o sobrenome do membro não vai para a página pública) **com o contato do cadastro**: telefone (para ligar), link do **WhatsApp** (só quando o telefone vale, com o 55 do Brasil) e e-mail, em ordem alfabética; quem não tem contato aparece só com o nome; a ordem dos cartões é a de sempre (os de fábrica primeiro, mesmo com outro acento ou caixa; os demais por nome); com o banco sem nenhum grupo, aparecem os 6 de fábrica (sem coordenação); com grupos, aparecem só os do banco. Com banco: só **grupos ativos**, coordenação do **ano atual**, e mudar o horário ou desativar o grupo muda o que a página mostra na hora (uma fonte só).
+
+*A tela pública:* abre no primeiro grupo com descrição, aviso, dia e horário, local, coordenação e arte; cada coordenador mostra telefone, "Chamar no WhatsApp" (abre em outra aba) e e-mail, só o que existe; ao trocar de aba o que falta no cadastro some ou vira "A combinar" (nunca "undefined" nem "null"); sem grupos não desenha nada.
+
+*No navegador:* depois de a coordenação editar o horário do Salve Maria e desativar o Gabaon, a página `/sobre` mostra o horário novo, o aviso de restrito e a coordenação pelo primeiro nome **com telefone e WhatsApp**, e a aba do Gabaon some.
+
 ## Dados de exemplo (`npm run seed:exemplo`)
 
 Popula o **banco local** (recusa qualquer banco que não seja localhost) para testar os quadrantes como se fossem reais. Separa quem é quem, como no sistema: **membros** são a equipe da comunidade (Conselho Gestor, assistentes, coordenadores, monitores) e **inscritos** são os cursistas, que vêm das inscrições do evento. Cria: os 6 grupos da página Sobre (completa dia/horário/local vazios) e os coordenadores de cada um no ano atual; o evento "Cenaculão (exemplo)" com os inscritos e o quadrante montado como o impresso; e o "Cenáculo (exemplo)", com cursistas de mentira e o quadrante já preenchido (padre, equipes, monitores dos grupos e cursistas nos 6 grupos de Nossa Senhora; Salve Maria e Marta e Maria já com os coordenadores). Pode rodar de novo sem duplicar nada; `npm run seed:exemplo -- --refazer` apaga e recria só os dois quadrantes de exemplo. Reconhece quem você já cadastrou pelo primeiro e último nome. Os dados pessoais ficam em `prisma/seed-dados/*.local.json`, que está no `.gitignore` (não vão para o repositório); os e-mails de exemplo usam o domínio `.teste`.

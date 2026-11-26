@@ -83,9 +83,19 @@ describe("novo grupo", () => {
     fireEvent.change(document.getElementById("novo-local") as HTMLInputElement, { target: { value: "A combinar" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Cadastrar grupo" }));
 
-    await waitFor(() => expect(acoes.criar).toHaveBeenCalledWith({ nome: "Sagrados Corações", dia: "Domingo", horario: "19h30", local: "A combinar" }));
+    await waitFor(() => expect(acoes.criar).toHaveBeenCalledWith({ nome: "Sagrados Corações", dia: "Domingo", horario: "19h30", local: "A combinar", descricao: "", restrito: false }));
     expect(await screen.findByText('Grupo "Sagrados Corações" cadastrado.')).toBeTruthy();
     expect((document.getElementById("novo-nome") as HTMLInputElement).value).toBe("");
+  });
+
+  it("a descrição e o aviso de restrito para Cenantes vão junto (são o texto da página Sobre)", async () => {
+    vi.mocked(acoes.criar).mockResolvedValue(ok);
+    abrir();
+    preencher("Novo Grupo");
+    fireEvent.change(document.getElementById("novo-descricao") as HTMLInputElement, { target: { value: "Oração e partilha." } });
+    fireEvent.click(screen.getAllByLabelText(/restrito para Cenantes/)[0]);
+    fireEvent.click(screen.getByRole("button", { name: "+ Cadastrar grupo" }));
+    await waitFor(() => expect(acoes.criar).toHaveBeenCalledWith(expect.objectContaining({ nome: "Novo Grupo", descricao: "Oração e partilha.", restrito: true })));
   });
 
   it("se o servidor recusar (nome repetido), mostra o motivo e mantém o que foi digitado", async () => {
@@ -124,7 +134,7 @@ describe("editar, ativar e excluir", () => {
 
     fireEvent.change(document.getElementById("ed-g-salve-horario") as HTMLInputElement, { target: { value: "20h30" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(acoes.editar).toHaveBeenCalledWith("g-salve", { nome: "Salve Maria", dia: "Terça-feira", horario: "20h30", local: "Paróquia Nª Srª de Fátima" }));
+    await waitFor(() => expect(acoes.editar).toHaveBeenCalledWith("g-salve", { nome: "Salve Maria", dia: "Terça-feira", horario: "20h30", local: "Paróquia Nª Srª de Fátima", descricao: "", restrito: false }));
     await waitFor(() => expect(document.getElementById("ed-g-salve-nome")).toBeNull());
   });
 

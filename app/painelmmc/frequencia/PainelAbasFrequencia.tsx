@@ -166,7 +166,7 @@ export default function PainelAbasFrequencia({
                   <label className="block text-sm font-bold text-gray-700">1. Selecione a Atividade/Missa</label>
                   <input 
                     type="text" 
-                    placeholder="Pesquisar atividade ou data (Ex: 15/07)..." 
+                    placeholder="Buscar atividade ou data..." 
                     value={buscaAtividadeDropdown}
                     onChange={(e) => setBuscaAtividadeDropdown(e.target.value)}
                     className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-cenaculo-gold outline-none bg-white placeholder-gray-400"

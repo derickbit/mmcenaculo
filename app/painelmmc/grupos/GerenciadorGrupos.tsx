@@ -11,10 +11,10 @@ const entrada = "w-full p-2.5 border border-gray-300 rounded text-sm bg-white ou
 const botao = "text-xs font-bold px-3 py-1.5 rounded border transition";
 
 type Membro = { id: string; nome: string };
-type Form = { nome: string; dia: string; horario: string; local: string };
-const vazio: Form = { nome: "", dia: "", horario: "", local: "" };
+type Form = { nome: string; dia: string; horario: string; local: string; descricao: string; restrito: boolean };
+const vazio: Form = { nome: "", dia: "", horario: "", local: "", descricao: "", restrito: false };
 
-// Campos do grupo (nome, dia, horário, local), usados no cadastro e na edição.
+// Campos do grupo (nome, dia, horário, local e o texto da página pública), usados no cadastro e na edição.
 function CamposDoGrupo({ valor, aoMudar, prefixo }: { valor: Form; aoMudar: (v: Form) => void; prefixo: string }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -37,6 +37,14 @@ function CamposDoGrupo({ valor, aoMudar, prefixo }: { valor: Form; aoMudar: (v: 
         <label htmlFor={`${prefixo}-local`} className="block text-xs font-bold text-gray-600 mb-1">Local</label>
         <input id={`${prefixo}-local`} value={valor.local} onChange={(e) => aoMudar({ ...valor, local: e.target.value })} maxLength={120} placeholder="ex.: Casa da Zilda, ou A combinar" className={entrada} />
       </div>
+      <div className="md:col-span-4">
+        <label htmlFor={`${prefixo}-descricao`} className="block text-xs font-bold text-gray-600 mb-1">Descrição (aparece na página Sobre)</label>
+        <input id={`${prefixo}-descricao`} value={valor.descricao} onChange={(e) => aoMudar({ ...valor, descricao: e.target.value })} maxLength={200} placeholder="ex.: Leitura e partilha do Evangelho." className={entrada} />
+      </div>
+      <label className="md:col-span-4 flex items-center gap-2 text-sm text-gray-700">
+        <input type="checkbox" checked={valor.restrito} onChange={(e) => aoMudar({ ...valor, restrito: e.target.checked })} className="w-4 h-4" />
+        Grupo de serviço, restrito para Cenantes (mostra um aviso na página Sobre)
+      </label>
     </div>
   );
 }
@@ -190,7 +198,7 @@ export default function GerenciadorGrupos({ grupos, anos, ano, membros }: { grup
                   <p className="text-xs text-gray-400 mt-1">{g.totalMembros} membro(s)</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={ocupado} onClick={() => { setErroLinha(null); setEditando({ id: g.id, form: { nome: g.nome, dia: g.dia ?? "", horario: g.horario ?? "", local: g.local ?? "" } }); }} className={`${botao} border-gray-300 text-gray-700 hover:bg-gray-50`}>
+                  <button type="button" disabled={ocupado} onClick={() => { setErroLinha(null); setEditando({ id: g.id, form: { nome: g.nome, dia: g.dia ?? "", horario: g.horario ?? "", local: g.local ?? "", descricao: g.descricao ?? "", restrito: g.restrito ?? false } }); }} className={`${botao} border-gray-300 text-gray-700 hover:bg-gray-50`}>
                     Editar
                   </button>
                   <button type="button" disabled={ocupado} onClick={() => executar(g.id, () => alternarAtivo(g.id, !g.ativo))} className={`${botao} ${g.ativo ? "border-amber-300 text-amber-700 hover:bg-amber-50" : "border-green-300 text-green-700 hover:bg-green-50"}`}>

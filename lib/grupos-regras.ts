@@ -8,13 +8,14 @@ export const ANO_MAXIMO = 2100;
 
 // Os grupos que aparecem na página pública /sobre (cartões dos grupos). Entram pelo botão da tela de grupos (nunca pela migration: o restaurar do backup exige
 // um banco vazio). Os nomes seguem os que o painel de frequência já usava.
-export const GRUPOS_INICIAIS: readonly { nome: string; dia: string; horario: string; local: string }[] = [
-  { nome: "Salve Maria", dia: "Quarta-feira", horario: "19h30", local: "Igreja Nossa Senhora de Fátima (R. Frederico Trebbi, 68)" },
-  { nome: "Marta e Maria", dia: "Segunda-feira", horario: "19h30", local: "Local a combinar previamente" },
-  { nome: "Coração Andarilho", dia: "Terça-feira", horario: "20h", local: "Local a combinar previamente" },
-  { nome: "Cenáculo Online", dia: "Segunda-feira", horario: "20h", local: "Online pelo Google Meet" },
-  { nome: "São Gabriel", dia: "Sexta-feira", horario: "19h30", local: "Local a combinar previamente" },
-  { nome: "Gabaon", dia: "Sexta-feira", horario: "12h às 13h", local: "Santuário de Adoração (R. 7 de Setembro, 145 - Centro)" },
+export type GrupoInicial = { nome: string; dia: string; horario: string; local: string; descricao: string; restrito: boolean; imagem: string };
+export const GRUPOS_INICIAIS: readonly GrupoInicial[] = [
+  { nome: "Salve Maria", dia: "Quarta-feira", horario: "19h30", local: "Igreja Nossa Senhora de Fátima (R. Frederico Trebbi, 68)", descricao: "Animação, Música, Oração e partilha.", restrito: true, imagem: "/images/cardSalve.jpg" },
+  { nome: "Marta e Maria", dia: "Segunda-feira", horario: "19h30", local: "Local a combinar previamente", descricao: "Confecção de lembrancinhas, ornamentação de ambientes, oração e partilha.", restrito: true, imagem: "/images/cardMarta.jpg" },
+  { nome: "Coração Andarilho", dia: "Terça-feira", horario: "20h", local: "Local a combinar previamente", descricao: "Leva a Oração do Terço aos lares de quem precisa.", restrito: false, imagem: "/images/cardCoraçãoAndarilho.jpg" },
+  { nome: "Cenáculo Online", dia: "Segunda-feira", horario: "20h", local: "Online pelo Google Meet", descricao: "Leitura e partilha do Evangelho.", restrito: false, imagem: "/images/cardOnline.jpg" },
+  { nome: "São Gabriel", dia: "Sexta-feira", horario: "19h30", local: "Local a combinar previamente", descricao: "Oração, partilha, anuncia o Movimento e a Devoção Mariana.", restrito: false, imagem: "/images/cardSaoGabriel.jpg" },
+  { nome: "Gabaon", dia: "Sexta-feira", horario: "12h às 13h", local: "Santuário de Adoração (R. 7 de Setembro, 145 - Centro)", descricao: "Adoração ao Santíssimo Sacramento, Oração do Terço e partilha do Evangelho.", restrito: false, imagem: "/images/cardGabaon.jpg" },
 ];
 
 // Espaços repetidos viram um só, e as pontas são aparadas.
@@ -29,11 +30,11 @@ export function chaveDoNome(nome: string): string {
     .toLowerCase();
 }
 
-export type DadosGrupo = { nome: string; dia: string | null; horario: string | null; local: string | null };
+export type DadosGrupo = { nome: string; dia: string | null; horario: string | null; local: string | null; descricao: string | null; restrito: boolean };
 export type ResultadoValidacao = { ok: true; dados: DadosGrupo } | { ok: false; mensagem: string };
 
-// Valida o que vem do formulário. Dia, horário e local são opcionais (vazio vira nulo).
-export function validarDadosGrupo(entrada: { nome?: unknown; dia?: unknown; horario?: unknown; local?: unknown }): ResultadoValidacao {
+// Valida o que vem do formulário. Dia, horário, local e descrição são opcionais (vazio vira nulo); restrito só vale se vier true.
+export function validarDadosGrupo(entrada: { nome?: unknown; dia?: unknown; horario?: unknown; local?: unknown; descricao?: unknown; restrito?: unknown }): ResultadoValidacao {
   const texto = (v: unknown) => (typeof v === "string" ? limparTexto(v) : "");
 
   const nome = texto(entrada.nome);
@@ -49,7 +50,10 @@ export function validarDadosGrupo(entrada: { nome?: unknown; dia?: unknown; hora
   const local = texto(entrada.local);
   if (local.length > 120) return { ok: false, mensagem: "O local pode ter no máximo 120 caracteres." };
 
-  return { ok: true, dados: { nome, dia: dia || null, horario: horario || null, local: local || null } };
+  const descricao = texto(entrada.descricao);
+  if (descricao.length > 200) return { ok: false, mensagem: "A descrição pode ter no máximo 200 caracteres." };
+
+  return { ok: true, dados: { nome, dia: dia || null, horario: horario || null, local: local || null, descricao: descricao || null, restrito: entrada.restrito === true } };
 }
 
 // Ano da coordenação: inteiro entre ANO_MINIMO e ANO_MAXIMO. Aceita número ou texto ("2026").

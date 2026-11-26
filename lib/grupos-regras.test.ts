@@ -17,12 +17,12 @@ describe("nomes de grupo", () => {
 describe("validarDadosGrupo", () => {
   it("aceita um grupo completo e devolve os textos limpos", () => {
     const r = validarDadosGrupo({ nome: "  Salve   Maria ", dia: "Terça-feira", horario: " 20h ", local: "Paróquia Nª Srª de Fátima" });
-    expect(r).toEqual({ ok: true, dados: { nome: "Salve Maria", dia: "Terça-feira", horario: "20h", local: "Paróquia Nª Srª de Fátima" } });
+    expect(r).toEqual({ ok: true, dados: { nome: "Salve Maria", dia: "Terça-feira", horario: "20h", local: "Paróquia Nª Srª de Fátima", descricao: null, restrito: false } });
   });
 
   it("dia, horário e local são opcionais: vazio vira nulo", () => {
     const r = validarDadosGrupo({ nome: "Gabaon", dia: "", horario: "   ", local: undefined });
-    expect(r).toEqual({ ok: true, dados: { nome: "Gabaon", dia: null, horario: null, local: null } });
+    expect(r).toEqual({ ok: true, dados: { nome: "Gabaon", dia: null, horario: null, local: null, descricao: null, restrito: false } });
   });
 
   it("recusa nome vazio, curto demais ou longo demais", () => {
@@ -73,6 +73,31 @@ describe("anoAtualNoBrasil", () => {
     expect(anoAtualNoBrasil(new Date("2026-01-01T02:00:00Z"))).toBe(2025);
     expect(anoAtualNoBrasil(new Date("2026-01-01T03:00:00Z"))).toBe(2026);
     expect(anoAtualNoBrasil(new Date("2026-07-15T12:00:00Z"))).toBe(2026);
+  });
+});
+
+describe("texto da página pública (descrição e restrito)", () => {
+  it("descrição: opcional, limpa os espaços e vai até 200 caracteres", () => {
+    expect(validarDadosGrupo({ nome: "Gabaon", descricao: "  Adoração   ao Santíssimo " })).toMatchObject({ ok: true, dados: { descricao: "Adoração ao Santíssimo" } });
+    expect(validarDadosGrupo({ nome: "Gabaon", descricao: "   " })).toMatchObject({ ok: true, dados: { descricao: null } });
+    expect(validarDadosGrupo({ nome: "Gabaon", descricao: "a".repeat(201) })).toMatchObject({ ok: false });
+    expect(validarDadosGrupo({ nome: "Gabaon", descricao: "a".repeat(200) }).ok).toBe(true);
+  });
+
+  it("restrito só vale quando vem exatamente true", () => {
+    expect(validarDadosGrupo({ nome: "Gabaon", restrito: true })).toMatchObject({ ok: true, dados: { restrito: true } });
+    for (const outro of [false, "true", 1, undefined, null]) {
+      expect(validarDadosGrupo({ nome: "Gabaon", restrito: outro })).toMatchObject({ ok: true, dados: { restrito: false } });
+    }
+  });
+
+  it("os 6 grupos iniciais trazem descrição, imagem e o aviso de restrito (só Salve Maria e Marta e Maria)", () => {
+    for (const g of GRUPOS_INICIAIS) {
+      expect(g.descricao.length, g.nome).toBeGreaterThan(5);
+      expect(g.imagem, g.nome).toMatch(/^\/images\/card/);
+      expect(validarDadosGrupo(g).ok, g.nome).toBe(true);
+    }
+    expect(GRUPOS_INICIAIS.filter((g) => g.restrito).map((g) => g.nome)).toEqual(["Salve Maria", "Marta e Maria"]);
   });
 });
 

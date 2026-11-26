@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
-import { GRUPOS_INICIAIS, anoAtualNoBrasil, chaveDoNome, lerAno, validarDadosGrupo, type DadosGrupo } from "@/lib/grupos-regras";
+import { GRUPOS_INICIAIS, anoAtualNoBrasil, chaveDoNome, lerAno, validarDadosGrupo } from "@/lib/grupos-regras";
 
 // Grupos pós-cenáculo (Salve Maria, Gabaon, São Gabriel...) e seus coordenadores, que mudam todo ano.
 // Quem chama (as ações de app/painelmmc/grupos) já conferiu o cargo: aqui só estão as regras e o banco.
@@ -98,6 +98,8 @@ export type LinhaGrupo = {
   local: string | null;
   ativo: boolean;
   totalMembros: number;
+  descricao?: string | null; // texto da página pública
+  restrito?: boolean; // restrito para Cenantes (aviso na página pública)
   coordenadores: { id: string; membroId: string; nome: string; telefone?: string | null; email?: string | null }[]; // só os do ano pedido
 };
 
@@ -115,6 +117,8 @@ export async function listarGrupos(ano: number): Promise<LinhaGrupo[]> {
     dia: g.dia,
     horario: g.horario,
     local: g.local,
+    descricao: g.descricao,
+    restrito: g.restrito,
     ativo: g.ativo,
     totalMembros: g._count.membros,
     coordenadores: g.coordenadores
@@ -152,10 +156,16 @@ export async function cadastrarGruposIniciais(): Promise<{ criados: number; comp
       criados++;
       continue;
     }
-    const faltando: Partial<DadosGrupo> = {};
+    const faltando: Prisma.GrupoUpdateInput = {};
     if (!atual.dia) faltando.dia = modelo.dia;
     if (!atual.horario) faltando.horario = modelo.horario;
     if (!atual.local) faltando.local = modelo.local;
+    if (!atual.imagem) faltando.imagem = modelo.imagem;
+    if (!atual.descricao) {
+      // grupo anterior aos textos da página pública: completa a descrição e o aviso "restrito" juntos (o aviso não tem como ser "vazio")
+      faltando.descricao = modelo.descricao;
+      faltando.restrito = modelo.restrito;
+    }
     if (Object.keys(faltando).length > 0) {
       await prisma.grupo.update({ where: { id: atual.id }, data: faltando });
       completados++;

@@ -96,8 +96,11 @@ async function principal(): Promise<number> {
         dia: existente.dia ? undefined : modelo.dia,
         horario: existente.horario ? undefined : modelo.horario,
         local: existente.local ? undefined : modelo.local,
+        imagem: existente.imagem ? undefined : modelo.imagem,
+        descricao: existente.descricao ? undefined : modelo.descricao,
+        restrito: existente.descricao ? undefined : modelo.restrito, // o aviso acompanha a descrição (grupo anterior aos textos da página Sobre)
       };
-      if (vazios.dia || vazios.horario || vazios.local) {
+      if (vazios.dia || vazios.horario || vazios.local || vazios.imagem || vazios.descricao) {
         await prisma.grupo.update({ where: { id: existente.id }, data: vazios });
         gruposCompletados++;
       }

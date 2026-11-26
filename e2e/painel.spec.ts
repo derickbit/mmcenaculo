@@ -238,6 +238,7 @@ test("grupos pós-cenáculo: a coordenação cadastra os grupos, põe um membro 
   await page.goto("/painelmmc/frequencia");
   await page.getByRole("button", { name: /Gerenciar Membros/ }).click();
   await page.getByPlaceholder("Ex: João da Silva").fill("Ana Grupos");
+  await page.getByLabel("Telefone", { exact: true }).fill("53999998888"); // o contato dela aparece na página Sobre quando ela coordena
   await page.getByLabel("Salve Maria", { exact: true }).check();
   await page.getByLabel("Gabaon", { exact: true }).check();
   await page.getByRole("button", { name: "+ Adicionar Membro" }).click();
@@ -277,6 +278,21 @@ test("grupos pós-cenáculo: a coordenação cadastra os grupos, põe um membro 
   await page.getByRole("button", { name: /Gerenciar Membros/ }).click();
   await expect(page.getByLabel("Salve Maria", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Gabaon", { exact: true })).toHaveCount(0);
+
+  // a página pública Sobre lê os MESMOS grupos: mostra o horário editado, o aviso de restrito, a coordenação (só o primeiro nome)
+  // e não mostra o grupo desativado
+  await page.goto("/sobre");
+  await expect(page.getByRole("tab", { name: "Salve Maria" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Gabaon" })).toHaveCount(0);
+  const painelSobre = page.getByRole("tabpanel");
+  await expect(painelSobre).toContainText("Quarta-feira às 20h30");
+  await expect(painelSobre).toContainText("Restrito para Cenantes.");
+  await expect(painelSobre).toContainText("Coordenação");
+  await expect(painelSobre).toContainText("Ana");
+  await expect(painelSobre).not.toContainText("Ana Grupos"); // sobrenome de membro não vai para a página pública
+  // e o contato de quem coordena, para quem quer falar com o grupo
+  await expect(painelSobre.getByRole("link", { name: "(53) 99999-8888" })).toHaveAttribute("href", "tel:53999998888");
+  await expect(painelSobre.getByRole("link", { name: "Chamar no WhatsApp" })).toHaveAttribute("href", "https://wa.me/5553999998888");
 
   // a planilha de frequência do grupo traz o nome do grupo no arquivo
   const salveId = await consulta<{ id: string }>(`SELECT id FROM "Grupo" WHERE nome = 'Salve Maria'`);
