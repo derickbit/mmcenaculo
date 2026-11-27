@@ -4,13 +4,13 @@ Ordem **obrigatória**: **1) backup → 2) banco → 3) site**. O build da Verce
 
 ## 1. Backup (você faz; leva 1 minuto)
 
-No PowerShell, na pasta do projeto (a URL está no Supabase, em **Connect**; a senha é a mesma do `DATABASE_URL` da Vercel; nunca cole a URL em chat):
+No PowerShell, na pasta do projeto:
 
 ```powershell
-$env:DATABASE_URL = "COLE_AQUI_A_URL_DO_SUPABASE"
-npm run backup
-Remove-Item Env:DATABASE_URL
+npm run backup:producao
 ```
+
+**Na primeira vez** o comando avisa que falta o arquivo `.env.producao`. Crie-o uma vez só (veja **"Backup da produção em um comando"** em `docs/BACKUP.md`; o jeito mais rápido é `npx vercel login`, `npx vercel link` e `npx vercel env pull .env.producao --environment=production`, que puxa a URL direto da Vercel). Depois disso, o backup é sempre só esse comando. Nunca cole a URL do banco em chat.
 
 Confira que apareceu a contagem de linhas por tabela e que existe o arquivo `backups/backup-AAAA-MM-DD-HHMM.json`. Copie esse arquivo para um segundo lugar seguro.
 

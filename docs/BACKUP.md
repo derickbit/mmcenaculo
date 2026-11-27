@@ -25,6 +25,39 @@ Remove-Item Env:DATABASE_URL
 
 **Quando fazer:** antes de qualquer mudança no banco de produção, antes de cada evento e, depois dele, quando as inscrições fecharem.
 
+## Backup da produção em um comando
+
+Configure **uma vez só**; depois é sempre:
+
+```powershell
+npm run backup:producao
+```
+
+Esse comando lê a URL do banco de produção de um arquivo chamado `.env.producao`, que fica **só no seu computador** (o `.gitignore` já bloqueia qualquer `.env*`, então ele nunca vai para o GitHub). Se o arquivo não existir, o comando **para** em vez de usar o banco de desenvolvimento, para você nunca achar que fez backup da produção sem ter feito. Ele só serve para **salvar** (restaurar continua sendo um passo consciente, ver abaixo).
+
+**Criar o `.env.producao` (uma vez), jeito 1: puxar da Vercel**, onde as variáveis já estão:
+
+```powershell
+npx vercel login
+npx vercel link
+npx vercel env pull .env.producao --environment=production
+```
+
+- `vercel login` abre o navegador para você entrar na sua conta da Vercel.
+- `vercel link` pergunta qual é o projeto: escolha o do site.
+- `vercel env pull` baixa as variáveis de produção para o arquivo `.env.producao`. Ele traz **todas** (inclusive o segredo das sessões), por isso não o abra em tela compartilhada nem envie a ninguém.
+- Confira se o arquivo tem uma linha `DATABASE_URL=...` preenchida. Se vier vazia (a Vercel esconde as variáveis marcadas como "Sensitive"), use o jeito 2.
+
+**Jeito 2: criar o arquivo à mão.** Crie `.env.producao` na pasta do projeto com uma única linha (a URL está no Supabase, em **Connect**; a senha é a do banco):
+
+```
+DATABASE_URL="COLE_AQUI_A_URL_DO_SUPABASE"
+```
+
+Se um dia você trocar a senha do banco, atualize essa linha (ou rode o `vercel env pull` de novo).
+
+O comando mostra `Banco de dados (PRODUÇÃO): ...` com o endereço (sem a senha) antes de salvar, para você conferir.
+
 ## Guardar o arquivo
 
 O arquivo tem **dados pessoais (inclusive de crianças) e os hashes das senhas**. A pasta `backups/` não vai para o Git (está no `.gitignore`).
