@@ -100,3 +100,9 @@ As tabelas novas (grupos, membros por grupo e coordenadores) entram no backup so
 - Backup do banco local (3 eventos, 5 inscrições, 25 presenças etc.) restaurado num banco temporário vazio: o backup do banco restaurado ficou **idêntico** ao original.
 - Restaurar uma segunda vez no mesmo banco foi **recusado**, sem alterar nada.
 - Testes automáticos em `lib/backup.test.ts` (ordem das tabelas, datas, recusa de banco com dados, restauração sem deixar nada pela metade).
+
+## Backup de um banco mais antigo que o código
+
+O backup lê as tabelas que **existem de fato no banco** (com SQL direto), e não as do schema do código. Por isso ele funciona também antes de aplicar uma migration nova (por exemplo, a produção ainda sem as tabelas e colunas novas): um backup desse tipo traz as colunas antigas e não inventa as novas. Isso é testado com um banco temporário só com as migrations 0 e 1 (`lib/backup-banco-antigo.test.ts`).
+
+**Restaurar** continua só para banco vazio e **na versão do código**: um backup tirado **antes** de uma migration serve como cópia de segurança dos dados; para devolvê-lo, o banco de destino precisa estar na mesma versão em que o backup foi tirado.

@@ -26,7 +26,12 @@ function bancoFalso(inicial: Linhas = {}, chaves: { filha: string; pai: string }
   const tabelas = Object.fromEntries(TABELAS_DO_SCHEMA.map((t) => [minuscula(t), delegado(t)]));
   const prisma = {
     ...tabelas,
-    $queryRaw: async () => chaves,
+    // o backup lista as tabelas que existem no banco (information_schema); a ordem vem das chaves estrangeiras
+    $queryRaw: async (partes: TemplateStringsArray) =>
+      // (o histórico do Prisma, _prisma_migrations, já sai na própria consulta)
+      partes.join("").includes("information_schema") ? [...TABELAS_DO_SCHEMA, "LimiteTentativa"].map((nome) => ({ nome })) : chaves,
+    // e lê cada tabela com SQL direto: SELECT * FROM "Tabela"
+    $queryRawUnsafe: async (sql: string) => dados[/FROM "(.+)"$/.exec(sql)![1]] ?? [],
     $transaction: async (fn: (tx: unknown) => Promise<void>) => {
       const antes = JSON.stringify(dados);
       try {

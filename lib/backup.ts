@@ -2,7 +2,9 @@ import { Prisma } from "@prisma/client";
 import type { PrismaClient } from "@prisma/client";
 
 // Lógica do backup manual (scripts/backup.ts): copia TODAS as tabelas para um arquivo JSON e devolve os dados para um banco VAZIO.
-// A lista de tabelas e a ordem vêm do próprio schema (Prisma.dmmf): uma tabela nova entra no backup sozinha.
+// BACKUP: lê as tabelas que EXISTEM no banco (com SQL direto), qualquer que seja a versão dele. Assim também funciona num banco mais
+// antigo que o código (por exemplo, a produção antes de aplicar uma migration nova). Uma tabela nova entra no backup sozinha.
+// RESTAURAR: usa o schema atual (Prisma.dmmf) e só aceita banco vazio, na versão do código.
 // Usa imports relativos (sem "@/") para poder rodar fora do Next, e recebe o Prisma de fora.
 
 // Contadores de tentativas de login/inscrição: dado passageiro, não vale guardar.
@@ -38,6 +40,21 @@ export async function tabelasEmOrdem(prisma: PrismaClient): Promise<string[]> {
   return ordenar(tabelas, chaves.map((c) => [c.filha, c.pai]));
 }
 
+// As tabelas que existem de fato no banco (e não as do schema do código), na ordem de dependência.
+export async function tabelasDoBanco(prisma: PrismaClient): Promise<string[]> {
+  const existentes = await prisma.$queryRaw<{ nome: string }[]>`
+    SELECT table_name AS nome FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '_prisma_migrations'`;
+  const tabelas = existentes.map((t) => t.nome).filter((n) => !FORA_DO_BACKUP.has(n));
+  const chaves = await prisma.$queryRaw<{ filha: string; pai: string }[]>`
+    SELECT cf.relname AS filha, cp.relname AS pai
+    FROM pg_constraint c
+    JOIN pg_class cf ON cf.oid = c.conrelid
+    JOIN pg_class cp ON cp.oid = c.confrelid
+    WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace`;
+  return ordenar(tabelas, chaves.map((c) => [c.filha, c.pai]));
+}
+
 export type Backup = {
   versao: 1;
   criadoEm: string;
@@ -54,9 +71,13 @@ const delegado = (prisma: unknown, tabela: string) => (prisma as Record<string, 
 
 export async function fazerBackup(prisma: PrismaClient): Promise<Backup> {
   const tabelas: Backup["tabelas"] = {};
-  for (const tabela of await tabelasEmOrdem(prisma)) tabelas[tabela] = await delegado(prisma, tabela).findMany();
-  // JSON.parse(JSON.stringify(...)): as datas viram texto ISO, como ficarão no arquivo.
-  return { versao: 1, criadoEm: new Date().toISOString(), tabelas: JSON.parse(JSON.stringify(tabelas)) };
+  // O nome da tabela vem do próprio banco (information_schema), nunca de fora; mesmo assim vai entre aspas, com as aspas internas dobradas.
+  for (const tabela of await tabelasDoBanco(prisma)) {
+    tabelas[tabela] = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${tabela.replace(/"/g, '""')}"`);
+  }
+  // JSON.stringify: as datas viram texto ISO, como ficarão no arquivo (e números enormes, se houver, viram texto em vez de quebrar).
+  const texto = JSON.stringify(tabelas, (_chave, valor) => (typeof valor === "bigint" ? valor.toString() : valor));
+  return { versao: 1, criadoEm: new Date().toISOString(), tabelas: JSON.parse(texto) };
 }
 
 export type ResultadoRestauro = { ok: true; linhas: Record<string, number> } | { ok: false; mensagem: string };
