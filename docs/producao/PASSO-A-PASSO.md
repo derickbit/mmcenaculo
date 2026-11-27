@@ -10,7 +10,7 @@ No PowerShell, na pasta do projeto:
 npm run backup:producao
 ```
 
-**Na primeira vez** o comando avisa que falta o arquivo `.env.producao`. Crie-o uma vez só (veja **"Backup da produção em um comando"** em `docs/BACKUP.md`; o jeito mais rápido é `npx vercel login`, `npx vercel link` e `npx vercel env pull .env.producao --environment=production`, que puxa a URL direto da Vercel). Depois disso, o backup é sempre só esse comando. Nunca cole a URL do banco em chat.
+**Na primeira vez** o comando avisa que falta o arquivo `.env.producao`. Crie-o uma vez só (veja **"Backup da produção em um comando"** em `docs/BACKUP.md`): é um arquivo com uma linha, `DATABASE_URL="..."`, com a URL do Supabase (Connect). Não use `vercel env pull`: a Vercel esconde a URL do banco (vem `[SENSITIVE]`). Depois disso, o backup é sempre só esse comando. Nunca cole a URL do banco em chat.
 
 Confira que apareceu a contagem de linhas por tabela e que existe o arquivo `backups/backup-AAAA-MM-DD-HHMM.json`. Copie esse arquivo para um segundo lugar seguro.
 
